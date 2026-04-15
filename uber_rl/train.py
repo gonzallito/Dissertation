@@ -2,6 +2,7 @@ import os
 from stable_baselines3 import PPO
 from stable_baselines3.common.env_util import make_vec_env
 from stable_baselines3.common.callbacks import EvalCallback, StopTrainingOnRewardThreshold
+from stable_baselines3.common.vec_env import SubprocVecEnv
 import config
 from env.manhattan_env import ManhattanEnv
 
@@ -23,7 +24,8 @@ def train_scenario(scenario: str, total_timesteps: int = 200_000):
     # vectorized env for training (4 parallel envs = faster)
     train_env = make_vec_env(
         lambda: ManhattanEnv(scenario=scenario),
-        n_envs=4
+        n_envs=64,
+        vec_env_cls=SubprocVecEnv
     )
 
     # separate env for evaluation during training
@@ -54,12 +56,14 @@ def train_scenario(scenario: str, total_timesteps: int = 200_000):
         env=train_env,
         learning_rate=3e-4,
         n_steps=1024,
-        batch_size=64,
+        batch_size=1024,
         n_epochs=10,
         gamma=0.99,
         ent_coef=0.01, # explore more
+        policy_kwargs=dict(net_arch=dict(pi=[256, 256], vf=[256, 256])),
         verbose=1,
-        tensorboard_log=f"logs/tensorboard/"
+        tensorboard_log=f"logs/tensorboard/",
+        device="cuda"
     )
 
     model.learn(
