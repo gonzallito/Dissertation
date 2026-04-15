@@ -33,9 +33,8 @@ def run_episode(scenario: str, use_random: bool = False, seed: int = 42):
     obs, _ = env.reset(seed=seed)
 
     if not use_random:
-        model_path = f"models/{scenario}/best_model"
-        if not os.path.exists(model_path + ".zip"):
-            model_path = f"models/{scenario}/final_model"
+        config_tag = f"g{config.GRID_SIZE}_p{config.NUM_PASSENGERS}_par{config.NUM_PARCELS}"
+        model_path = f"models/{scenario}/{config_tag}/final_model"
         model = PPO.load(model_path)
 
     # record state at each step
