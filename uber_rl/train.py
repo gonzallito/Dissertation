@@ -35,10 +35,12 @@ def train_scenario(scenario: str, total_timesteps: int = 200_000):
         verbose=1
     )
 
+    config_tag = f"g{config.GRID_SIZE}_p{config.NUM_PASSENGERS}_par{config.NUM_PARCELS}"
+    
     # evaluate every 5000 steps, save best model
     eval_callback = EvalCallback(
         eval_env,
-        best_model_save_path=f"models/{scenario}/",
+        best_model_save_path=f"models/{scenario}/{config_tag}/",
         log_path=f"logs/{scenario}/",
         eval_freq=5_000,
         n_eval_episodes=20,
@@ -67,8 +69,9 @@ def train_scenario(scenario: str, total_timesteps: int = 200_000):
     )
 
     # save final model as well
-    model.save(f"models/{scenario}/final_model")
-    print(f"\nSaved: models/{scenario}/final_model")
+    config_tag = f"g{config.GRID_SIZE}_p{config.NUM_PASSENGERS}_par{config.NUM_PARCELS}"
+    model.save(f"models/{scenario}/{config_tag}/final_model")
+    print(f"\nSaved: models/{scenario}/{config_tag}/final_model")
 
     train_env.close()
     eval_env.close()
@@ -104,8 +107,8 @@ def random_baseline(scenario: str, n_episodes: int = 100):
 
 if __name__ == "__main__":
     scenarios = [
-        # config.SCENARIO_PEOPLE,
-        # config.SCENARIO_PARCELS,
+        #config.SCENARIO_PEOPLE,
+        #config.SCENARIO_PARCELS,
         config.SCENARIO_MIXED,
     ]
 
@@ -117,7 +120,7 @@ if __name__ == "__main__":
 
     # train all scenarios
     for scenario in scenarios:
-        train_scenario(scenario, total_timesteps=1500000)
+        train_scenario(scenario, total_timesteps=8000000)
 
     print("\n" + "="*50)
     print("All training complete.")
