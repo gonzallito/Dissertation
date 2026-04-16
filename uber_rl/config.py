@@ -1,6 +1,6 @@
 # config.py
 
-GRID_SIZE = 6
+GRID_SIZE = 10
 
 # Phase 1
 NUM_PASSENGERS = 2
