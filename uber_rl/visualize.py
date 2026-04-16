@@ -371,8 +371,8 @@ def generate_multiple_episodes(scenario: str, n_episodes: int = 10,
 
 if __name__ == "__main__":
     scenarios = [
-        # config.SCENARIO_PEOPLE,
-        # config.SCENARIO_PARCELS,
+        config.SCENARIO_PEOPLE,
+        config.SCENARIO_PARCELS,
         config.SCENARIO_MIXED,
     ]
 

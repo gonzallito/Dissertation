@@ -236,7 +236,7 @@ def plot_results(all_results: dict, all_baselines: dict):
         labels.extend([f"{scenario}\nrandom", f"{scenario}\nPPO"])
         cols.extend(["#B4B2A9", colors[scenario]])
 
-    bp = ax.boxplot(data, tick_labels=labels,
+    bp = ax.boxplot(data, labels=labels,
                     patch_artist=True, medianprops={"color": "white"})
     for patch, col in zip(bp["boxes"], cols):
         patch.set_facecolor(col)
@@ -282,11 +282,19 @@ def plot_results(all_results: dict, all_baselines: dict):
 
     # detour factor
     ax = axes[2]
+    
+    # Extract data and replace None with 0 for plotting
+    pass_detours = [domain_data[s]["mean_passenger_detour_pct"] for s in scenarios]
+    parc_detours = [domain_data[s]["mean_parcel_detour_pct"] for s in scenarios]
+    
+    pass_detours = [p if p is not None else 0 for p in pass_detours]
+    parc_detours = [p if p is not None else 0 for p in parc_detours]
+    
     ax.bar(x - w/2,
-           [domain_data[s]["mean_passenger_detour_pct"] for s in scenarios],
+           pass_detours,
            w, label="Passengers", color=[colors[s] for s in scenarios], alpha=0.9)
     ax.bar(x + w/2,
-           [domain_data[s]["mean_parcel_detour_pct"] for s in scenarios],
+           parc_detours,
            w, label="Parcels", color=[colors[s] for s in scenarios], alpha=0.5)
     ax.set_xticks(x)
     ax.set_xticklabels([s.capitalize() for s in scenarios])
