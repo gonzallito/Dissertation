@@ -17,7 +17,7 @@ pip install torch torchvision torchaudio --index-url https://download.pytorch.or
 ```
 # if not yet
 cd uber_rl
-python -m venv venv
+source venv/bin/activate
 ```
 
 - ### Train

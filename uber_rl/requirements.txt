@@ -3,3 +3,4 @@ stable-baselines3[extra]
 numpy
 matplotlib
 tensorboard
+protobuf<5.0.0
