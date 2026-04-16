@@ -30,7 +30,7 @@ python train.py
 
 ```
 cd uber_rl
-python -m venv venv
+source venv/bin/activate
 tensorboard --logdir logs/tensorboard
 # open http://localhost:6006
 ```
