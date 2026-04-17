@@ -336,8 +336,8 @@ def print_summary_table(all_results: dict, all_baselines: dict):
 
 if __name__ == "__main__":
     scenarios = [
-        config.SCENARIO_PEOPLE,
-        config.SCENARIO_PARCELS,
+        #config.SCENARIO_PEOPLE,
+        #config.SCENARIO_PARCELS,
         config.SCENARIO_MIXED,
     ]
 
