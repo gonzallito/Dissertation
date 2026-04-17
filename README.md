@@ -31,7 +31,8 @@ python train.py
 ```
 cd uber_rl
 source venv/bin/activate
-tensorboard --logdir logs/tensorboard
+tensorboard --logdir logs/tensorboard/g6_p2_par2
+# change "/g6_p2_par2" to current config
 # open http://localhost:6006
 ```
 

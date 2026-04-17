@@ -50,6 +50,7 @@ def train_scenario(scenario: str, total_timesteps: int = 200_000):
         verbose=1
     )
 
+    config_tag = f"g{config.GRID_SIZE}_p{config.NUM_PASSENGERS}_par{config.NUM_PARCELS}"
     # PPO agent
     model = PPO(
         policy="MlpPolicy",
@@ -62,7 +63,7 @@ def train_scenario(scenario: str, total_timesteps: int = 200_000):
         ent_coef=0.01, # explore more
         policy_kwargs=dict(net_arch=dict(pi=[256, 256], vf=[256, 256])),
         verbose=1,
-        tensorboard_log=f"logs/tensorboard/",
+        tensorboard_log=f"logs/tensorboard/{config_tag}/",
         device="cuda"
     )
 

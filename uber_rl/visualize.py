@@ -110,7 +110,7 @@ def animate_episode(scenario: str, use_random: bool = False,
             )
 
         # --- parcels ---
-        for par_origin, par_dest, onboard, delivered in snap["parcels"]:
+        for pai, (par_origin, par_dest, onboard, delivered) in enumerate(snap["parcels"]):
             if scenario == config.SCENARIO_PEOPLE:
                 continue
             col = COLORS["delivered"] if delivered else COLORS["locker"]
@@ -120,7 +120,7 @@ def animate_episode(scenario: str, use_random: bool = False,
                     0.8, 0.8,
                     color=col, zorder=2
                 ))
-                ax.text(par_origin[1], par_origin[0], "L",
+                ax.text(par_origin[1], par_origin[0], f"L{pai+1}",
                         ha="center", va="center",
                         fontsize=11, fontweight="bold",
                         color="white", zorder=3)
@@ -130,13 +130,13 @@ def animate_episode(scenario: str, use_random: bool = False,
                 0.8, 0.8,
                 color=col_d, zorder=2
             ))
-            ax.text(par_dest[1], par_dest[0], "D",
+            ax.text(par_dest[1], par_dest[0], f"D{pai+1}",
                     ha="center", va="center",
                     fontsize=11, fontweight="bold",
                     color="white", zorder=3)
 
         # --- passengers ---
-        for p_origin, p_dest, onboard, delivered in snap["passengers"]:
+        for pi, (p_origin, p_dest, onboard, delivered) in enumerate(snap["passengers"]):
             if scenario == config.SCENARIO_PARCELS:
                 continue
             # destination marker always visible until delivered
@@ -145,7 +145,7 @@ def animate_episode(scenario: str, use_random: bool = False,
                 (p_dest[1], p_dest[0]), 0.38,
                 color=col_d, zorder=2
             ))
-            ax.text(p_dest[1], p_dest[0], "X",
+            ax.text(p_dest[1], p_dest[0], f"X{pi+1}",
                     ha="center", va="center",
                     fontsize=10, fontweight="bold",
                     color="white", zorder=3)
@@ -155,10 +155,10 @@ def animate_episode(scenario: str, use_random: bool = False,
                     (p_origin[1], p_origin[0]), 0.38,
                     color=COLORS["passenger"], zorder=2
                 ))
-                ax.text(p_origin[1], p_origin[0], "P",
-                        ha="center", va="center",
-                        fontsize=10, fontweight="bold",
-                        color="white", zorder=3)
+                ax.text(p_origin[1], p_origin[0], f"P{pi+1}",
+                    ha="center", va="center",
+                    fontsize=9, fontweight="bold",
+                    color="white", zorder=3)
 
         # --- uber ---
         uber = snap["uber"]
@@ -201,11 +201,10 @@ def animate_episode(scenario: str, use_random: bool = False,
 
         # --- legend ---
         legend_elements = [
-            mpatches.Patch(color=COLORS["uber"],      label="U = uber"),
-            mpatches.Patch(color=COLORS["passenger"], label="P = passenger waiting"),
-            mpatches.Patch(color=COLORS["pass_dest"], label="X = passenger destination"),
-            mpatches.Patch(color=COLORS["locker"],    label="L = parcel locker"),
-            mpatches.Patch(color=COLORS["dropoff"],   label="D = parcel dropoff"),
+            mpatches.Patch(color=COLORS["passenger"], label="P1,P2 = passengers waiting"),
+            mpatches.Patch(color=COLORS["pass_dest"], label="X1,X2 = passenger destinations"),
+            mpatches.Patch(color=COLORS["locker"],    label="L1,L2 = parcel lockers"),
+            mpatches.Patch(color=COLORS["dropoff"],   label="D1,D2 = parcel dropoffs"),
             mpatches.Patch(color=COLORS["delivered"], label="delivered"),
         ]
         ax.legend(handles=legend_elements, loc="upper right",
@@ -273,13 +272,13 @@ def generate_multiple_episodes(scenario: str, n_episodes: int = 10,
                         color=COLORS["trail"], linewidth=3,
                         alpha=alpha, solid_capstyle="round")
 
-            for par_origin, par_dest, onboard, delivered in snap["parcels"]:
+            for pai, (par_origin, par_dest, onboard, delivered) in enumerate(snap["parcels"]):
                 col = COLORS["delivered"] if delivered else COLORS["locker"]
                 if not delivered and not onboard:
                     ax.add_patch(plt.Rectangle(
                         (par_origin[1] - 0.4, par_origin[0] - 0.4),
                         0.8, 0.8, color=col, zorder=2))
-                    ax.text(par_origin[1], par_origin[0], "L",
+                    ax.text(par_origin[1], par_origin[0], f"L{pai+1}",
                             ha="center", va="center",
                             fontsize=11, fontweight="bold",
                             color="white", zorder=3)
@@ -287,26 +286,26 @@ def generate_multiple_episodes(scenario: str, n_episodes: int = 10,
                 ax.add_patch(plt.Rectangle(
                     (par_dest[1] - 0.4, par_dest[0] - 0.4),
                     0.8, 0.8, color=col_d, zorder=2))
-                ax.text(par_dest[1], par_dest[0], "D",
+                ax.text(par_dest[1], par_dest[0], f"D{pai+1}",
                         ha="center", va="center",
                         fontsize=11, fontweight="bold",
                         color="white", zorder=3)
 
-            for p_origin, p_dest, onboard, delivered in snap["passengers"]:
+            for pi, (p_origin, p_dest, onboard, delivered) in enumerate(snap["passengers"]):
                 col_d = COLORS["delivered"] if delivered else COLORS["pass_dest"]
                 ax.add_patch(plt.Circle((p_dest[1], p_dest[0]), 0.38,
                                         color=col_d, zorder=2))
-                ax.text(p_dest[1], p_dest[0], "X",
+                ax.text(p_dest[1], p_dest[0], f"X{pi+1}",
                         ha="center", va="center",
                         fontsize=10, fontweight="bold",
                         color="white", zorder=3)
                 if not onboard and not delivered:
                     ax.add_patch(plt.Circle((p_origin[1], p_origin[0]), 0.38,
                                             color=COLORS["passenger"], zorder=2))
-                    ax.text(p_origin[1], p_origin[0], "P",
-                            ha="center", va="center",
-                            fontsize=10, fontweight="bold",
-                            color="white", zorder=3)
+                    ax.text(p_origin[1], p_origin[0], f"P{pi+1}",
+                        ha="center", va="center",
+                        fontsize=9, fontweight="bold",
+                        color="white", zorder=3)
 
             uber = snap["uber"]
             ax.add_patch(mpatches.RegularPolygon(
@@ -343,11 +342,10 @@ def generate_multiple_episodes(scenario: str, n_episodes: int = 10,
             )
 
             legend_elements = [
-                mpatches.Patch(color=COLORS["uber"],      label="U = uber"),
-                mpatches.Patch(color=COLORS["passenger"], label="P = passenger waiting"),
-                mpatches.Patch(color=COLORS["pass_dest"], label="X = passenger destination"),
-                mpatches.Patch(color=COLORS["locker"],    label="L = parcel locker"),
-                mpatches.Patch(color=COLORS["dropoff"],   label="D = parcel dropoff"),
+                mpatches.Patch(color=COLORS["passenger"], label="P1,P2 = passengers waiting"),
+                mpatches.Patch(color=COLORS["pass_dest"], label="X1,X2 = passenger destinations"),
+                mpatches.Patch(color=COLORS["locker"],    label="L1,L2 = parcel lockers"),
+                mpatches.Patch(color=COLORS["dropoff"],   label="D1,D2 = parcel dropoffs"),
                 mpatches.Patch(color=COLORS["delivered"], label="delivered"),
             ]
             ax.legend(handles=legend_elements, loc="upper right",
