@@ -1,0 +1,58 @@
+{
+  "run_tag": "g10_p2_par2_mixed_20260417_153608",
+  "scenario": "mixed",
+  "timestamp": "2026-04-17T15:36:08.128018",
+  "config": {
+    "grid_size": 10,
+    "num_passengers": 2,
+    "num_parcels": 2,
+    "max_steps": 200,
+    "reward_step_empty": -0.4,
+    "reward_step_parcel_only": -0.25,
+    "reward_step_passenger": -0.1,
+    "reward_passenger_delivered": 20,
+    "reward_parcel_delivered": 10,
+    "reward_passenger_pickup": 0
+  },
+  "eval_summary": {
+    "mean_reward": 41.608000000000004,
+    "std_reward": 22.11769960913657,
+    "mean_ep_length": 65.54,
+    "n_episodes": 100
+  },
+  "random_baseline": {
+    "mean_reward": -40.620000000000005,
+    "std_reward": 21.96973372619701
+  },
+  "domain_metrics": {
+    "delivery_rate_passengers": 0.92,
+    "delivery_rate_parcels": 0.905,
+    "delivery_rate_combined": 0.9125,
+    "mean_episode_length": 65.54,
+    "std_episode_length": 48.37384003777248,
+    "mean_empty_driving_ratio": 0.2955324997094384,
+    "std_empty_driving_ratio": 0.16263051313280125,
+    "mean_passenger_wait_steps": 19.29,
+    "std_passenger_wait_steps": 37.709493499648076,
+    "mean_passenger_detour_factor": 2.182077433436129,
+    "std_passenger_detour_factor": 2.686925015424614,
+    "mean_passenger_detour_pct": 118.20774334361288,
+    "mean_parcel_detour_factor": 2.0767669101923247,
+    "std_parcel_detour_factor": 3.35643907262008,
+    "mean_parcel_detour_pct": 107.67669101923248,
+    "mean_missed_passengers": 0.08,
+    "mean_missed_parcels": 0.095
+  },
+  "algorithm_metrics": {
+    "total_timesteps": 200704,
+    "final_mean_reward_tb": 20.02549934387207,
+    "initial_mean_reward_tb": -7.447825908660889,
+    "final_ep_length_tb": 70.0,
+    "final_entropy": -0.8813642859458923,
+    "final_explained_variance": 0.8421239852905273,
+    "final_approx_kl": 0.005621624179184437,
+    "final_loss": 3.586374521255493,
+    "steps_to_convergence": 163840,
+    "area_under_reward_curve": 1599606.1118164062
+  }
+}
