@@ -775,6 +775,7 @@ if __name__ == "__main__":
     print_summary_table(all_results)
     plot_top_results(all_results)
     plot_all_heatmaps(all_results)
+    plot_all_3var_heatmaps(all_results)
 
     total_mins = (datetime.now() - start_time).seconds // 60
     print(f"\nTotal time: {total_mins//60}h {total_mins%60}m")
