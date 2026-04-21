@@ -1,0 +1,462 @@
+{
+  "completed": [
+    "e-0.35_po-0.15_pa-0.05_PD20_PKD10",
+    "e-0.35_po-0.15_pa-0.1_PD20_PKD10",
+    "e-0.35_po-0.2_pa-0.05_PD20_PKD10",
+    "e-0.35_po-0.2_pa-0.1_PD20_PKD10",
+    "e-0.35_po-0.2_pa-0.15_PD20_PKD10",
+    "e-0.35_po-0.25_pa-0.05_PD20_PKD10",
+    "e-0.35_po-0.25_pa-0.1_PD20_PKD10",
+    "e-0.35_po-0.25_pa-0.15_PD20_PKD10",
+    "e-0.4_po-0.15_pa-0.05_PD20_PKD10",
+    "e-0.4_po-0.15_pa-0.1_PD20_PKD10",
+    "e-0.4_po-0.2_pa-0.05_PD20_PKD10",
+    "e-0.4_po-0.2_pa-0.1_PD20_PKD10",
+    "e-0.4_po-0.2_pa-0.15_PD20_PKD10",
+    "e-0.4_po-0.25_pa-0.05_PD20_PKD10",
+    "e-0.4_po-0.25_pa-0.1_PD20_PKD10",
+    "e-0.4_po-0.25_pa-0.15_PD20_PKD10",
+    "e-0.45_po-0.15_pa-0.05_PD20_PKD10",
+    "e-0.45_po-0.15_pa-0.1_PD20_PKD10",
+    "e-0.45_po-0.2_pa-0.05_PD20_PKD10",
+    "e-0.45_po-0.2_pa-0.1_PD20_PKD10",
+    "e-0.45_po-0.2_pa-0.15_PD20_PKD10",
+    "e-0.45_po-0.25_pa-0.05_PD20_PKD10",
+    "e-0.45_po-0.25_pa-0.1_PD20_PKD10",
+    "e-0.45_po-0.25_pa-0.15_PD20_PKD10"
+  ],
+  "results": [
+    {
+      "mean_reward": 46.38375,
+      "std_reward": 19.445645359244317,
+      "mean_ep_length": 60.555,
+      "delivery_rate_passengers": 0.9675,
+      "delivery_rate_parcels": 0.9575,
+      "delivery_rate_combined": 0.9625,
+      "mean_empty_driving_ratio": 0.37157328790240385,
+      "mean_passenger_detour_pct": 0.3802141011443272,
+      "mean_parcel_detour_pct": 99.10058175071228,
+      "params": {
+        "reward_step_empty": -0.35,
+        "reward_step_parcel_only": -0.15,
+        "reward_step_passenger": -0.05,
+        "reward_passenger_delivered": 20,
+        "reward_parcel_delivered": 10
+      }
+    },
+    {
+      "mean_reward": 42.287500000000016,
+      "std_reward": 29.7429805794577,
+      "mean_ep_length": 69.49,
+      "delivery_rate_passengers": 0.9475,
+      "delivery_rate_parcels": 0.92,
+      "delivery_rate_combined": 0.93375,
+      "mean_empty_driving_ratio": 0.29139374159038944,
+      "mean_passenger_detour_pct": 0.5277044854881341,
+      "mean_parcel_detour_pct": 197.89226624824448,
+      "params": {
+        "reward_step_empty": -0.35,
+        "reward_step_parcel_only": -0.15,
+        "reward_step_passenger": -0.1,
+        "reward_passenger_delivered": 20,
+        "reward_parcel_delivered": 10
+      }
+    },
+    {
+      "mean_reward": 43.990749999999956,
+      "std_reward": 21.419144519272923,
+      "mean_ep_length": 68.15,
+      "delivery_rate_passengers": 0.955,
+      "delivery_rate_parcels": 0.9275,
+      "delivery_rate_combined": 0.94125,
+      "mean_empty_driving_ratio": 0.3534197185325781,
+      "mean_passenger_detour_pct": 0.0,
+      "mean_parcel_detour_pct": 128.81675676823923,
+      "params": {
+        "reward_step_empty": -0.35,
+        "reward_step_parcel_only": -0.2,
+        "reward_step_passenger": -0.05,
+        "reward_passenger_delivered": 20,
+        "reward_parcel_delivered": 10
+      }
+    },
+    {
+      "mean_reward": 37.58674999999997,
+      "std_reward": 33.18600702009052,
+      "mean_ep_length": 80.75,
+      "delivery_rate_passengers": 0.9525,
+      "delivery_rate_parcels": 0.8775,
+      "delivery_rate_combined": 0.915,
+      "mean_empty_driving_ratio": 0.3123755666752141,
+      "mean_passenger_detour_pct": 0.4520268299795793,
+      "mean_parcel_detour_pct": 134.28461535299144,
+      "params": {
+        "reward_step_empty": -0.35,
+        "reward_step_parcel_only": -0.2,
+        "reward_step_passenger": -0.1,
+        "reward_passenger_delivered": 20,
+        "reward_parcel_delivered": 10
+      }
+    },
+    {
+      "mean_reward": 39.323499999999974,
+      "std_reward": 30.386382603890137,
+      "mean_ep_length": 71.93,
+      "delivery_rate_passengers": 0.9525,
+      "delivery_rate_parcels": 0.925,
+      "delivery_rate_combined": 0.93875,
+      "mean_empty_driving_ratio": 0.31567372825380047,
+      "mean_passenger_detour_pct": 0.5686789151355898,
+      "mean_parcel_detour_pct": 193.5266565266565,
+      "params": {
+        "reward_step_empty": -0.35,
+        "reward_step_parcel_only": -0.2,
+        "reward_step_passenger": -0.15,
+        "reward_passenger_delivered": 20,
+        "reward_parcel_delivered": 10
+      }
+    },
+    {
+      "mean_reward": 43.98374999999997,
+      "std_reward": 20.91172454479783,
+      "mean_ep_length": 61.175,
+      "delivery_rate_passengers": 0.965,
+      "delivery_rate_parcels": 0.9575,
+      "delivery_rate_combined": 0.96125,
+      "mean_empty_driving_ratio": 0.3872841509651134,
+      "mean_passenger_detour_pct": 0.0,
+      "mean_parcel_detour_pct": 99.4145671560815,
+      "params": {
+        "reward_step_empty": -0.35,
+        "reward_step_parcel_only": -0.25,
+        "reward_step_passenger": -0.05,
+        "reward_passenger_delivered": 20,
+        "reward_parcel_delivered": 10
+      }
+    },
+    {
+      "mean_reward": 40.49024999999998,
+      "std_reward": 27.694004629838197,
+      "mean_ep_length": 67.88,
+      "delivery_rate_passengers": 0.9575,
+      "delivery_rate_parcels": 0.9275,
+      "delivery_rate_combined": 0.9425,
+      "mean_empty_driving_ratio": 0.3746963611206111,
+      "mean_passenger_detour_pct": 0.9225413402959015,
+      "mean_parcel_detour_pct": 111.41586475818283,
+      "params": {
+        "reward_step_empty": -0.35,
+        "reward_step_parcel_only": -0.25,
+        "reward_step_passenger": -0.1,
+        "reward_passenger_delivered": 20,
+        "reward_parcel_delivered": 10
+      }
+    },
+    {
+      "mean_reward": 34.532500000000006,
+      "std_reward": 36.763450514743504,
+      "mean_ep_length": 77.53,
+      "delivery_rate_passengers": 0.925,
+      "delivery_rate_parcels": 0.9,
+      "delivery_rate_combined": 0.9125,
+      "mean_empty_driving_ratio": 0.3898351897875469,
+      "mean_passenger_detour_pct": 0.27241527241528285,
+      "mean_parcel_detour_pct": 111.70613491446821,
+      "params": {
+        "reward_step_empty": -0.35,
+        "reward_step_parcel_only": -0.25,
+        "reward_step_passenger": -0.15,
+        "reward_passenger_delivered": 20,
+        "reward_parcel_delivered": 10
+      }
+    },
+    {
+      "mean_reward": 45.79300000000003,
+      "std_reward": 23.37147836573465,
+      "mean_ep_length": 61.94,
+      "delivery_rate_passengers": 0.9725,
+      "delivery_rate_parcels": 0.955,
+      "delivery_rate_combined": 0.96375,
+      "mean_empty_driving_ratio": 0.2962753243324925,
+      "mean_passenger_detour_pct": 0.30848329048842604,
+      "mean_parcel_detour_pct": 235.57427374835754,
+      "params": {
+        "reward_step_empty": -0.4,
+        "reward_step_parcel_only": -0.15,
+        "reward_step_passenger": -0.05,
+        "reward_passenger_delivered": 20,
+        "reward_parcel_delivered": 10
+      }
+    },
+    {
+      "mean_reward": 40.17025000000002,
+      "std_reward": 30.153897798419106,
+      "mean_ep_length": 68.78,
+      "delivery_rate_passengers": 0.9525,
+      "delivery_rate_parcels": 0.9375,
+      "delivery_rate_combined": 0.945,
+      "mean_empty_driving_ratio": 0.4174613520548727,
+      "mean_passenger_detour_pct": 0.5653139511407224,
+      "mean_parcel_detour_pct": 77.98270322270322,
+      "params": {
+        "reward_step_empty": -0.4,
+        "reward_step_parcel_only": -0.15,
+        "reward_step_passenger": -0.1,
+        "reward_passenger_delivered": 20,
+        "reward_parcel_delivered": 10
+      }
+    },
+    {
+      "mean_reward": 44.12274999999997,
+      "std_reward": 23.41346183155116,
+      "mean_ep_length": 62.395,
+      "delivery_rate_passengers": 0.9625,
+      "delivery_rate_parcels": 0.9525,
+      "delivery_rate_combined": 0.9575,
+      "mean_empty_driving_ratio": 0.33756739256254314,
+      "mean_passenger_detour_pct": 0.0,
+      "mean_parcel_detour_pct": 169.321795876914,
+      "params": {
+        "reward_step_empty": -0.4,
+        "reward_step_parcel_only": -0.2,
+        "reward_step_passenger": -0.05,
+        "reward_passenger_delivered": 20,
+        "reward_parcel_delivered": 10
+      }
+    },
+    {
+      "mean_reward": 37.34399999999998,
+      "std_reward": 31.412124474476474,
+      "mean_ep_length": 73.995,
+      "delivery_rate_passengers": 0.95,
+      "delivery_rate_parcels": 0.915,
+      "delivery_rate_combined": 0.9325,
+      "mean_empty_driving_ratio": 0.43304102965447255,
+      "mean_passenger_detour_pct": 0.23684210526315752,
+      "mean_parcel_detour_pct": 64.76937184748178,
+      "params": {
+        "reward_step_empty": -0.4,
+        "reward_step_parcel_only": -0.2,
+        "reward_step_passenger": -0.1,
+        "reward_passenger_delivered": 20,
+        "reward_parcel_delivered": 10
+      }
+    },
+    {
+      "mean_reward": 40.01424999999998,
+      "std_reward": 29.539152991199703,
+      "mean_ep_length": 65.09,
+      "delivery_rate_passengers": 0.9675,
+      "delivery_rate_parcels": 0.935,
+      "delivery_rate_combined": 0.95125,
+      "mean_empty_driving_ratio": 0.3838720737308822,
+      "mean_passenger_detour_pct": 0.10910134941142235,
+      "mean_parcel_detour_pct": 123.03884543857806,
+      "params": {
+        "reward_step_empty": -0.4,
+        "reward_step_parcel_only": -0.2,
+        "reward_step_passenger": -0.15,
+        "reward_passenger_delivered": 20,
+        "reward_parcel_delivered": 10
+      }
+    },
+    {
+      "mean_reward": 32.54749999999999,
+      "std_reward": 38.83579655099151,
+      "mean_ep_length": 88.71,
+      "delivery_rate_passengers": 0.9175,
+      "delivery_rate_parcels": 0.845,
+      "delivery_rate_combined": 0.88125,
+      "mean_empty_driving_ratio": 0.34803482567583893,
+      "mean_passenger_detour_pct": 0.06811989100816707,
+      "mean_parcel_detour_pct": 104.2635520298242,
+      "params": {
+        "reward_step_empty": -0.4,
+        "reward_step_parcel_only": -0.25,
+        "reward_step_passenger": -0.05,
+        "reward_passenger_delivered": 20,
+        "reward_parcel_delivered": 10
+      }
+    },
+    {
+      "mean_reward": 38.35025,
+      "std_reward": 32.14536300055583,
+      "mean_ep_length": 67.525,
+      "delivery_rate_passengers": 0.9625,
+      "delivery_rate_parcels": 0.925,
+      "delivery_rate_combined": 0.94375,
+      "mean_empty_driving_ratio": 0.3911960866323712,
+      "mean_passenger_detour_pct": 0.0,
+      "mean_parcel_detour_pct": 92.3847398847399,
+      "params": {
+        "reward_step_empty": -0.4,
+        "reward_step_parcel_only": -0.25,
+        "reward_step_passenger": -0.1,
+        "reward_passenger_delivered": 20,
+        "reward_parcel_delivered": 10
+      }
+    },
+    {
+      "mean_reward": 36.78275000000001,
+      "std_reward": 32.50716136388263,
+      "mean_ep_length": 70.59,
+      "delivery_rate_passengers": 0.96,
+      "delivery_rate_parcels": 0.92,
+      "delivery_rate_combined": 0.94,
+      "mean_empty_driving_ratio": 0.39464532973611244,
+      "mean_passenger_detour_pct": 0.8333333333333304,
+      "mean_parcel_detour_pct": 118.65069712895804,
+      "params": {
+        "reward_step_empty": -0.4,
+        "reward_step_parcel_only": -0.25,
+        "reward_step_passenger": -0.15,
+        "reward_passenger_delivered": 20,
+        "reward_parcel_delivered": 10
+      }
+    },
+    {
+      "mean_reward": 44.44950000000001,
+      "std_reward": 21.75975527780589,
+      "mean_ep_length": 66.38,
+      "delivery_rate_passengers": 0.98,
+      "delivery_rate_parcels": 0.93,
+      "delivery_rate_combined": 0.955,
+      "mean_empty_driving_ratio": 0.2894108635282923,
+      "mean_passenger_detour_pct": 0.5739795918367374,
+      "mean_parcel_detour_pct": 166.82906102260944,
+      "params": {
+        "reward_step_empty": -0.45,
+        "reward_step_parcel_only": -0.15,
+        "reward_step_passenger": -0.05,
+        "reward_passenger_delivered": 20,
+        "reward_parcel_delivered": 10
+      }
+    },
+    {
+      "mean_reward": 37.90700000000001,
+      "std_reward": 33.525733787644434,
+      "mean_ep_length": 77.23,
+      "delivery_rate_passengers": 0.9425,
+      "delivery_rate_parcels": 0.8825,
+      "delivery_rate_combined": 0.9125,
+      "mean_empty_driving_ratio": 0.3080130755465215,
+      "mean_passenger_detour_pct": 0.20841227737780077,
+      "mean_parcel_detour_pct": 173.76160116245103,
+      "params": {
+        "reward_step_empty": -0.45,
+        "reward_step_parcel_only": -0.15,
+        "reward_step_passenger": -0.1,
+        "reward_passenger_delivered": 20,
+        "reward_parcel_delivered": 10
+      }
+    },
+    {
+      "mean_reward": 45.21799999999997,
+      "std_reward": 16.380278569059797,
+      "mean_ep_length": 63.94,
+      "delivery_rate_passengers": 0.97,
+      "delivery_rate_parcels": 0.9325,
+      "delivery_rate_combined": 0.95125,
+      "mean_empty_driving_ratio": 0.26858091219862656,
+      "mean_passenger_detour_pct": 8.735514199431726,
+      "mean_parcel_detour_pct": 190.4008696099849,
+      "params": {
+        "reward_step_empty": -0.45,
+        "reward_step_parcel_only": -0.2,
+        "reward_step_passenger": -0.05,
+        "reward_passenger_delivered": 20,
+        "reward_parcel_delivered": 10
+      }
+    },
+    {
+      "mean_reward": 36.44674999999995,
+      "std_reward": 33.439138400047085,
+      "mean_ep_length": 76.69,
+      "delivery_rate_passengers": 0.9325,
+      "delivery_rate_parcels": 0.9,
+      "delivery_rate_combined": 0.91625,
+      "mean_empty_driving_ratio": 0.3468133974899644,
+      "mean_passenger_detour_pct": 0.34852546916890326,
+      "mean_parcel_detour_pct": 146.3747394580728,
+      "params": {
+        "reward_step_empty": -0.45,
+        "reward_step_parcel_only": -0.2,
+        "reward_step_passenger": -0.1,
+        "reward_passenger_delivered": 20,
+        "reward_parcel_delivered": 10
+      }
+    },
+    {
+      "mean_reward": 37.779749999999964,
+      "std_reward": 32.73967169104638,
+      "mean_ep_length": 66.255,
+      "delivery_rate_passengers": 0.96,
+      "delivery_rate_parcels": 0.935,
+      "delivery_rate_combined": 0.9475,
+      "mean_empty_driving_ratio": 0.386945592657463,
+      "mean_passenger_detour_pct": 0.390625,
+      "mean_parcel_detour_pct": 120.42067706506208,
+      "params": {
+        "reward_step_empty": -0.45,
+        "reward_step_parcel_only": -0.2,
+        "reward_step_passenger": -0.15,
+        "reward_passenger_delivered": 20,
+        "reward_parcel_delivered": 10
+      }
+    },
+    {
+      "mean_reward": 39.32424999999998,
+      "std_reward": 33.000139006336084,
+      "mean_ep_length": 65.955,
+      "delivery_rate_passengers": 0.97,
+      "delivery_rate_parcels": 0.935,
+      "delivery_rate_combined": 0.9525,
+      "mean_empty_driving_ratio": 0.32849637266674636,
+      "mean_passenger_detour_pct": 0.27920962199312616,
+      "mean_parcel_detour_pct": 170.44938202023764,
+      "params": {
+        "reward_step_empty": -0.45,
+        "reward_step_parcel_only": -0.25,
+        "reward_step_passenger": -0.05,
+        "reward_passenger_delivered": 20,
+        "reward_parcel_delivered": 10
+      }
+    },
+    {
+      "mean_reward": 36.609249999999975,
+      "std_reward": 35.67240883284314,
+      "mean_ep_length": 70.605,
+      "delivery_rate_passengers": 0.9375,
+      "delivery_rate_parcels": 0.9075,
+      "delivery_rate_combined": 0.9225,
+      "mean_empty_driving_ratio": 0.3325920025811082,
+      "mean_passenger_detour_pct": 0.0,
+      "mean_parcel_detour_pct": 159.92958984694522,
+      "params": {
+        "reward_step_empty": -0.45,
+        "reward_step_parcel_only": -0.25,
+        "reward_step_passenger": -0.1,
+        "reward_passenger_delivered": 20,
+        "reward_parcel_delivered": 10
+      }
+    },
+    {
+      "mean_reward": 39.95249999999999,
+      "std_reward": 21.314581130062088,
+      "mean_ep_length": 64.82,
+      "delivery_rate_passengers": 0.96,
+      "delivery_rate_parcels": 0.9425,
+      "delivery_rate_combined": 0.95125,
+      "mean_empty_driving_ratio": 0.3579685333565132,
+      "mean_passenger_detour_pct": 0.390625,
+      "mean_parcel_detour_pct": 109.19605887775647,
+      "params": {
+        "reward_step_empty": -0.45,
+        "reward_step_parcel_only": -0.25,
+        "reward_step_passenger": -0.15,
+        "reward_passenger_delivered": 20,
+        "reward_parcel_delivered": 10
+      }
+    }
+  ]
+}

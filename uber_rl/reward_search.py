@@ -613,6 +613,83 @@ def plot_all_3var_heatmaps(all_results: list):
         plot_3var_heatmap(all_results, metric, title, fname)
     
     
+    
+def print_normalized_ranking(all_results: list, top_n: int = 15):
+    """
+    Rank combinations by scale-independent metrics only.
+    These are valid to compare across different reward configurations.
+    """
+    # compute a composite score from scale-independent metrics
+    # higher delivery rate = better, lower episode length = better,
+    # lower empty driving = better, lower parcel detour = better
+    for r in all_results:
+        pass_dr  = r["delivery_rate_passengers"]
+        parc_dr  = r["delivery_rate_parcels"]
+        ep_len   = r["mean_ep_length"]
+        empty    = r["mean_empty_driving_ratio"]
+        parc_det = r["mean_parcel_detour_pct"] or 0
+
+        # normalize episode length — shorter is better
+        # we invert and normalize roughly to 0-1 range
+        # assuming ep_len range of 50-150 steps
+        ep_score = max(0, (150 - ep_len) / 100)
+
+        # normalize parcel detour — lower is better
+        # assuming range 0-250%
+        det_score = max(0, (250 - parc_det) / 250)
+
+        # composite: delivery rates weighted most heavily
+        r["_composite"] = (
+            pass_dr  * 0.35 +   # passenger delivery — highest priority
+            parc_dr  * 0.25 +   # parcel delivery
+            ep_score * 0.20 +   # episode efficiency
+            (1 - empty) * 0.10 +  # empty driving (inverted)
+            det_score * 0.10    # parcel detour (inverted)
+        )
+
+    sorted_results = sorted(all_results,
+                             key=lambda r: r["_composite"],
+                             reverse=True)
+
+    print("\n" + "="*100)
+    print(f"  SCALE-INDEPENDENT RANKING — TOP {top_n}")
+    print(f"  (reward values excluded — metrics valid across different reward configs)")
+    print("="*100)
+    print(f"{'#':<4} {'Score':>7} {'Pass%':>7} {'Parc%':>7} "
+          f"{'EpLen':>7} {'Empty%':>7} {'ParcDet%':>9} "
+          f"{'StepE':>7} {'StepPO':>8} {'StepP':>7}")
+    print("-"*100)
+
+    for i, r in enumerate(sorted_results[:top_n]):
+        p = r["params"]
+        parc_det = r["mean_parcel_detour_pct"]
+        print(f"{i+1:<4} "
+              f"{r['_composite']:>7.4f} "
+              f"{r['delivery_rate_passengers']*100:>6.1f}% "
+              f"{r['delivery_rate_parcels']*100:>6.1f}% "
+              f"{r['mean_ep_length']:>7.1f} "
+              f"{r['mean_empty_driving_ratio']*100:>6.1f}% "
+              f"{parc_det if parc_det else 0:>8.1f}% "
+              f"{p['reward_step_empty']:>7.2f} "
+              f"{p['reward_step_parcel_only']:>8.2f} "
+              f"{p['reward_step_passenger']:>7.2f}")
+
+    print("="*100)
+
+    best = sorted_results[0]
+    print(f"\n  BEST BY SCALE-INDEPENDENT METRICS:")
+    print(f"  Composite score:       {best['_composite']:.4f}")
+    print(f"  Passenger delivery:    {best['delivery_rate_passengers']*100:.1f}%")
+    print(f"  Parcel delivery:       {best['delivery_rate_parcels']*100:.1f}%")
+    print(f"  Episode length:        {best['mean_ep_length']:.1f} steps")
+    print(f"  Empty driving:         {best['mean_empty_driving_ratio']*100:.1f}%")
+    print(f"  Parcel detour:         {best['mean_parcel_detour_pct']:.1f}%")
+    print(f"  reward_step_empty:          {best['params']['reward_step_empty']}")
+    print(f"  reward_step_parcel_only:    {best['params']['reward_step_parcel_only']}")
+    print(f"  reward_step_passenger:      {best['params']['reward_step_passenger']}")
+    
+    
+    
 # ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
