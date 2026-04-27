@@ -8,7 +8,7 @@ NUM_PARCELS = 2
 
 # Step penalties
 REWARD_STEP_EMPTY = -0.45             # no one and nothing in the car
-REWARD_STEP_PARCEL_ONLY = -0.2       # carrying parcels but no passenger
+REWARD_STEP_PARCEL_ONLY = -0.15       # carrying parcels but no passenger
 REWARD_STEP_PASSENGER = -0.05         # carrying a passenger (with or without parcels)
 
 # Delivery rewards
