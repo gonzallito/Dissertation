@@ -97,20 +97,48 @@ def compute_domain_metrics(env, episode_histories: list) -> dict:
 # Algorithm metrics from TensorBoard logs
 # ---------------------------------------------------------------------------
 
-def load_tb_metrics(scenario: str) -> dict:
-    log_dir = f"logs/tensorboard/{scenario}_1"
+def load_tb_metrics(scenario: str, config_tag: str = None) -> dict:
+    """
+    Load TensorBoard metrics for a given scenario.
+    Looks in logs/tensorboard/{config_tag}/ for the most recent run.
+    """
+    if config_tag is None:
+        config_tag = (f"g{config.GRID_SIZE}_"
+                      f"p{config.NUM_PASSENGERS}_"
+                      f"par{config.NUM_PARCELS}")
 
-    # find the most recent run folder
-    if not os.path.exists(log_dir):
-        # try without suffix
-        base = f"logs/tensorboard"
-        candidates = [d for d in os.listdir(base)
-                      if d.startswith(scenario)] if os.path.exists(base) else []
-        if not candidates:
-            print(f"  [!] No TensorBoard logs found for {scenario}")
+    # look in the config-specific tensorboard folder first
+    base = f"logs/tensorboard/{config_tag}"
+
+    if not os.path.exists(base):
+        # fallback to root tensorboard folder
+        base = "logs/tensorboard"
+        if not os.path.exists(base):
+            print(f"  [!] No TensorBoard logs found at {base}")
             return {}
-        candidates.sort()
-        log_dir = os.path.join(base, candidates[-1])
+
+    # find all subdirectories that match this scenario
+    try:
+        candidates = []
+        for d in os.listdir(base):
+            full_path = os.path.join(base, d)
+            if os.path.isdir(full_path) and d.startswith(scenario):
+                # get modification time for true chronological sort
+                mtime = os.path.getmtime(full_path)
+                candidates.append((mtime, full_path))
+
+        if not candidates:
+            print(f"  [!] No TensorBoard logs found for scenario '{scenario}' in {base}")
+            return {}
+
+        # sort by modification time — most recent last
+        candidates.sort(key=lambda x: x[0])
+        log_dir = candidates[-1][1]
+        print(f"  [TB] Loading logs from: {log_dir}")
+
+    except Exception as e:
+        print(f"  [!] Error finding TensorBoard logs: {e}")
+        return {}
 
     try:
         ea = event_accumulator.EventAccumulator(log_dir)
@@ -122,7 +150,6 @@ def load_tb_metrics(scenario: str) -> dict:
                 return [e.value for e in events], [e.step for e in events]
             return [], []
 
-        # reward curve
         rew_vals, rew_steps = get_scalar("rollout/ep_rew_mean")
         ep_len_vals, _      = get_scalar("rollout/ep_len_mean")
         entropy_vals, _     = get_scalar("train/entropy_loss")
@@ -130,10 +157,9 @@ def load_tb_metrics(scenario: str) -> dict:
         kl_vals, _          = get_scalar("train/approx_kl")
         loss_vals, _        = get_scalar("train/loss")
 
-        def last(lst):  return float(lst[-1])  if lst else None
-        def first(lst): return float(lst[0])   if lst else None
+        def last(lst):  return float(lst[-1]) if lst else None
+        def first(lst): return float(lst[0])  if lst else None
 
-        # steps to convergence: first step where reward > 90% of final reward
         converge_step = None
         if rew_vals:
             threshold = 0.90 * last(rew_vals)
@@ -142,7 +168,6 @@ def load_tb_metrics(scenario: str) -> dict:
                     converge_step = int(step)
                     break
 
-        # area under reward curve (sample efficiency)
         auc = float(np.trapz(rew_vals, rew_steps)) if rew_vals else None
 
         return {
@@ -156,10 +181,11 @@ def load_tb_metrics(scenario: str) -> dict:
             "final_loss":               last(loss_vals),
             "steps_to_convergence":     converge_step,
             "area_under_reward_curve":  auc,
+            "log_dir_used":             log_dir,
         }
 
     except Exception as e:
-        print(f"  [!] Could not load TensorBoard logs: {e}")
+        print(f"  [!] Could not load TensorBoard logs from {log_dir}: {e}")
         return {}
 
 # ---------------------------------------------------------------------------

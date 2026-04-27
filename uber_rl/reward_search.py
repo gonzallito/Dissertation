@@ -38,9 +38,14 @@ SEARCH_SPACE = {
     "reward_parcel_delivered":    [10],
 }
 
-TIMESTEPS    = 25_000_000
-N_EVAL_EPS   = 200       # episodes for evaluation after training
-SCENARIO     = config.SCENARIO_MIXED
+# ---------------------------------------------------------------------------
+# Constants
+# ---------------------------------------------------------------------------
+TIMESTEPS  = 25_000_000
+N_EVAL_EPS = 1000        # per seed — total across 3 seeds = 3000 episodes
+N_SEEDS    = 3           # number of independent training seeds
+SEEDS      = [42, 123, 777]  # fixed seeds for reproducibility
+SCENARIO   = config.SCENARIO_MIXED
 
 # ---------------------------------------------------------------------------
 # Generate valid combinations
@@ -75,28 +80,39 @@ def generate_combinations() -> list:
 # Train one combination
 # ---------------------------------------------------------------------------
 
-def train_combo(params: dict, combo_id: str) -> str:
-    """Train a single reward combination. Returns model save path."""
+def train_combo(params: dict, combo_id: str, seed: int = 42) -> str:
 
-    # temporarily override config values
-    config.REWARD_STEP_EMPTY          = params["reward_step_empty"]
-    config.REWARD_STEP_PARCEL_ONLY    = params["reward_step_parcel_only"]
-    config.REWARD_STEP_PASSENGER      = params["reward_step_passenger"]
-    config.REWARD_PASSENGER_DELIVERED = params["reward_passenger_delivered"]
-    config.REWARD_PARCEL_DELIVERED    = params["reward_parcel_delivered"]
+    # capture params locally for the lambda closure
+    step_empty   = params["reward_step_empty"]
+    step_parcel  = params["reward_step_parcel_only"]
+    step_pass    = params["reward_step_passenger"]
+    pass_reward  = params["reward_passenger_delivered"]
+    parc_reward  = params["reward_parcel_delivered"]
 
-    model_dir  = f"results/reward_search/models/{combo_id}"
+    def make_env():
+        # create env then patch rewards directly on the config
+        # before environment uses them
+        import config as cfg
+        cfg.REWARD_STEP_EMPTY          = step_empty
+        cfg.REWARD_STEP_PARCEL_ONLY    = step_parcel
+        cfg.REWARD_STEP_PASSENGER      = step_pass
+        cfg.REWARD_PASSENGER_DELIVERED = pass_reward
+        cfg.REWARD_PARCEL_DELIVERED    = parc_reward
+        return ManhattanEnv(scenario=SCENARIO)
+
+    model_dir = f"results/reward_search/models/{combo_id}/seed{seed}"
     os.makedirs(model_dir, exist_ok=True)
 
     train_env = make_vec_env(
-        lambda: ManhattanEnv(scenario=SCENARIO),
+        make_env,
         n_envs=64,
-        vec_env_cls=SubprocVecEnv
+        vec_env_cls=SubprocVecEnv,
+        seed=seed
     )
     eval_env = ManhattanEnv(scenario=SCENARIO)
 
     stop_cb = StopTrainingOnRewardThreshold(
-        reward_threshold=999,   # effectively disabled — run full budget
+        reward_threshold=999,
         verbose=0
     )
     eval_cb = EvalCallback(
@@ -106,7 +122,7 @@ def train_combo(params: dict, combo_id: str) -> str:
         eval_freq=5_000,
         n_eval_episodes=20,
         callback_on_new_best=stop_cb,
-        verbose=0               # silent during search
+        verbose=0
     )
 
     model = PPO(
@@ -118,13 +134,18 @@ def train_combo(params: dict, combo_id: str) -> str:
         n_epochs=10,
         gamma=0.99,
         ent_coef=0.01,
+        seed=seed,
         policy_kwargs=dict(net_arch=dict(pi=[256, 256], vf=[256, 256])),
-        verbose=0,               # silent during search
+        verbose=0,
         tensorboard_log=f"logs/tensorboard/reward_search/",
         device="cuda"
     )
 
-    model.learn(total_timesteps=TIMESTEPS, callback=eval_cb)
+    model.learn(
+        total_timesteps=TIMESTEPS,
+        callback=eval_cb,
+        tb_log_name=f"{combo_id}_seed{seed}"
+    )
     model.save(f"{model_dir}/final_model")
 
     train_env.close()
@@ -136,7 +157,8 @@ def train_combo(params: dict, combo_id: str) -> str:
 # Evaluate one combination
 # ---------------------------------------------------------------------------
 
-def evaluate_combo(model_dir: str, params: dict) -> dict:
+def evaluate_combo_seed(model_dir: str, params: dict, seed: int) -> dict:
+    """Evaluate one trained model (one seed)."""
     model_path = f"{model_dir}/final_model"
     if not os.path.exists(model_path + ".zip"):
         model_path = f"{model_dir}/best_model"
@@ -145,8 +167,8 @@ def evaluate_combo(model_dir: str, params: dict) -> dict:
     env   = ManhattanEnv(scenario=SCENARIO)
 
     histories = []
-    for _ in range(N_EVAL_EPS):
-        h = run_episode_detailed(env, model=model)
+    for ep in range(N_EVAL_EPS):
+        h = run_episode_detailed(env, model=model, seed=ep)
         histories.append(h)
     env.close()
 
@@ -155,6 +177,7 @@ def evaluate_combo(model_dir: str, params: dict) -> dict:
     domain     = compute_domain_metrics(None, histories)
 
     return {
+        "seed":            seed,
         "mean_reward":     float(np.mean(rewards)),
         "std_reward":      float(np.std(rewards)),
         "mean_ep_length":  float(np.mean(ep_lengths)),
@@ -164,7 +187,45 @@ def evaluate_combo(model_dir: str, params: dict) -> dict:
         "mean_empty_driving_ratio": domain["mean_empty_driving_ratio"],
         "mean_passenger_detour_pct": domain["mean_passenger_detour_pct"],
         "mean_parcel_detour_pct":    domain["mean_parcel_detour_pct"],
-        "params": params,
+    }
+    
+    
+def aggregate_seeds(seed_results: list, params: dict) -> dict:
+    """Aggregate metrics across multiple seeds into mean ± std."""
+    def mean_of(key): 
+        vals = [r[key] for r in seed_results if r[key] is not None]
+        return float(np.mean(vals)) if vals else None
+
+    def std_of(key):
+        vals = [r[key] for r in seed_results if r[key] is not None]
+        return float(np.std(vals)) if vals else None
+
+    return {
+        # mean across seeds
+        "mean_reward":               mean_of("mean_reward"),
+        "std_reward":                mean_of("std_reward"),
+        "mean_ep_length":            mean_of("mean_ep_length"),
+        "delivery_rate_passengers":  mean_of("delivery_rate_passengers"),
+        "delivery_rate_parcels":     mean_of("delivery_rate_parcels"),
+        "delivery_rate_combined":    mean_of("delivery_rate_combined"),
+        "mean_empty_driving_ratio":  mean_of("mean_empty_driving_ratio"),
+        "mean_passenger_detour_pct": mean_of("mean_passenger_detour_pct"),
+        "mean_parcel_detour_pct":    mean_of("mean_parcel_detour_pct"),
+
+        # std across seeds — this is the key new metric
+        "seed_std_reward":               std_of("mean_reward"),
+        "seed_std_delivery_passengers":  std_of("delivery_rate_passengers"),
+        "seed_std_delivery_parcels":     std_of("delivery_rate_parcels"),
+        "seed_std_ep_length":            std_of("mean_ep_length"),
+        "seed_std_empty_driving":        std_of("mean_empty_driving_ratio"),
+        "seed_std_passenger_detour":     std_of("mean_passenger_detour_pct"),
+        "seed_std_parcel_detour":        std_of("mean_parcel_detour_pct"),
+
+        # metadata
+        "n_seeds":       len(seed_results),
+        "seeds_used":    [r["seed"] for r in seed_results],
+        "seed_results":  seed_results,
+        "params":        params,
     }
 
 # ---------------------------------------------------------------------------
@@ -345,45 +406,29 @@ def print_summary_table(all_results: list, top_n: int = 15):
                              key=lambda r: r["mean_reward"],
                              reverse=True)
 
-    print("\n" + "="*95)
-    print(f"  REWARD SEARCH RESULTS — TOP {top_n} (sorted by mean reward)")
-    print("="*95)
-    print(f"{'#':<4} {'Reward':>8} {'Std':>7} "
-          f"{'Pass%':>7} {'Parc%':>7} {'EpLen':>7} "
-          f"{'StepE':>7} {'StepPO':>8} {'StepP':>7} "
-          f"{'PassD':>7} {'ParcD':>7}")
-    print("-"*95)
+    print("\n" + "="*110)
+    print(f"  REWARD SEARCH — TOP {top_n} (sorted by mean reward, averaged over {N_SEEDS} seeds)")
+    print("="*110)
+    print(f"{'#':<4} {'Reward':>8} {'SeedStd':>9} "
+          f"{'Pass%':>7} {'±':>5} {'Parc%':>7} {'±':>5} "
+          f"{'EpLen':>7} {'StepE':>7} {'StepPO':>8} {'StepP':>7}")
+    print("-"*110)
 
     for i, r in enumerate(sorted_results[:top_n]):
         p = r["params"]
         print(f"{i+1:<4} "
               f"{r['mean_reward']:>8.2f} "
-              f"{r['std_reward']:>7.2f} "
+              f"{r['seed_std_reward']:>9.2f} "
               f"{r['delivery_rate_passengers']*100:>6.1f}% "
+              f"{r['seed_std_delivery_passengers']*100:>4.1f}% "
               f"{r['delivery_rate_parcels']*100:>6.1f}% "
+              f"{r['seed_std_delivery_parcels']*100:>4.1f}% "
               f"{r['mean_ep_length']:>7.1f} "
               f"{p['reward_step_empty']:>7.2f} "
               f"{p['reward_step_parcel_only']:>8.2f} "
-              f"{p['reward_step_passenger']:>7.2f} "
-              f"{p['reward_passenger_delivered']:>7.0f} "
-              f"{p['reward_parcel_delivered']:>7.0f}")
+              f"{p['reward_step_passenger']:>7.2f}")
 
-    print("="*95)
-    print(f"\nTotal combinations evaluated: {len(all_results)}")
-
-    # best combo
-    best = sorted_results[0]
-    print("\n  BEST COMBINATION:")
-    print(f"  Mean reward:           {best['mean_reward']:.2f} ± {best['std_reward']:.2f}")
-    print(f"  Passenger delivery:    {best['delivery_rate_passengers']*100:.1f}%")
-    print(f"  Parcel delivery:       {best['delivery_rate_parcels']*100:.1f}%")
-    print(f"  Episode length:        {best['mean_ep_length']:.1f} steps")
-    print(f"  reward_step_empty:          {best['params']['reward_step_empty']}")
-    print(f"  reward_step_parcel_only:    {best['params']['reward_step_parcel_only']}")
-    print(f"  reward_step_passenger:      {best['params']['reward_step_passenger']}")
-    print(f"  reward_passenger_delivered: {best['params']['reward_passenger_delivered']}")
-    print(f"  reward_parcel_delivered:    {best['params']['reward_parcel_delivered']}")
-
+    print("="*110)
 
 
 
@@ -699,23 +744,21 @@ if __name__ == "__main__":
     progress = load_progress()
     completed = set(progress["completed"])
 
-    print(f"Reward search — MIXED scenario")
+    total_runs = len(combos) * N_SEEDS
+    done_runs  = len(completed)
+
+    print(f"Reward search — MIXED scenario — {N_SEEDS} seeds per combo")
     print(f"Total valid combinations: {len(combos)}")
-    print(f"Already completed:        {len(completed)}")
-    print(f"Remaining:                {len(combos) - len(completed)}")
-    print(f"Timesteps per run:        {TIMESTEPS:,}")
-    print(f"Eval episodes per run:    {N_EVAL_EPS}")
-
-    # estimate time
-    remaining = len(combos) - len(completed)
-    est_mins  = remaining * 12   # ~12 min per run estimate
-    print(f"Estimated time remaining: ~{est_mins//60}h {est_mins%60}m")
-    print("\nStarting in 3 seconds... (Ctrl+C to cancel)")
-
-    import time
-    time.sleep(3)
+    print(f"Total training runs:      {total_runs}")
+    print(f"Already completed:        {done_runs}")
+    print(f"Remaining:                {total_runs - done_runs}")
+    est_mins = (total_runs - done_runs) * 14 # 14 mins to run average
+    print(f"Estimated time:           ~{est_mins//60}h {est_mins%60}m")
+    print("\nStarting in 3 seconds...")
+    import time; time.sleep(3)
 
     start_time = datetime.now()
+    all_results = []
 
     for i, params in enumerate(combos):
         combo_id = (f"e{params['reward_step_empty']}_"
@@ -724,59 +767,71 @@ if __name__ == "__main__":
                     f"PD{params['reward_passenger_delivered']}_"
                     f"PKD{params['reward_parcel_delivered']}")
 
-        if combo_id in completed:
-            print(f"  [{i+1}/{len(combos)}] Skipping (already done): {combo_id}")
-            continue
+        seed_results = []
 
-        elapsed  = (datetime.now() - start_time).seconds // 60
-        done_now = i - len(completed)
-        eta_str  = ""
-        if done_now > 0:
-            mins_per  = elapsed / done_now
-            remaining_n = len(combos) - i
-            eta_mins  = int(mins_per * remaining_n)
-            eta_str   = f" | ETA ~{eta_mins//60}h {eta_mins%60}m"
+        for seed in SEEDS:
+            run_key = f"{combo_id}_seed{seed}"
 
-        print(f"\n[{i+1}/{len(combos)}]{eta_str} Training: {combo_id}")
+            if run_key in completed:
+                print(f"  Skipping (done): {run_key}")
+                # reload from progress
+                for r in progress["results"]:
+                    if r.get("_run_key") == run_key:
+                        seed_results.append(r)
+                        break
+                continue
 
-        try:
-            # train
-            model_dir = train_combo(params, combo_id)
+            elapsed  = (datetime.now() - start_time).seconds // 60
+            done_now = len(completed)
+            eta_str  = ""
+            if done_now > 0:
+                mins_per    = elapsed / done_now
+                remaining_n = total_runs - done_now
+                eta_mins    = int(mins_per * remaining_n)
+                eta_str     = f" | ETA ~{eta_mins//60}h {eta_mins%60}m"
 
-            # evaluate
-            result = evaluate_combo(model_dir, params)
+            print(f"\n[combo {i+1}/{len(combos)}, seed {seed}]{eta_str}")
+            print(f"  Training: {run_key}")
 
-            print(f"  reward: {result['mean_reward']:.2f} ± {result['std_reward']:.2f} | "
-                  f"pass: {result['delivery_rate_passengers']*100:.1f}% | "
-                  f"parc: {result['delivery_rate_parcels']*100:.1f}% | "
-                  f"ep_len: {result['mean_ep_length']:.1f}")
+            try:
+                model_dir  = train_combo(params, combo_id, seed=seed)
+                seed_result = evaluate_combo_seed(model_dir, params, seed)
+                seed_result["_run_key"] = run_key
 
-            # save progress
-            progress["completed"].append(combo_id)
-            progress["results"].append(result)
-            save_progress(progress)
+                print(f"  reward: {seed_result['mean_reward']:.2f} ± "
+                      f"{seed_result['std_reward']:.2f} | "
+                      f"pass: {seed_result['delivery_rate_passengers']*100:.1f}% | "
+                      f"parc: {seed_result['delivery_rate_parcels']*100:.1f}%")
 
-        except Exception as e:
-            print(f"  [!] Failed: {e} — skipping")
-            continue
+                seed_results.append(seed_result)
+                completed.add(run_key)
+                progress["completed"].append(run_key)
+                progress["results"].append(seed_result)
+                save_progress(progress)
 
-    # save final results
-    all_results = progress["results"]
+            except Exception as e:
+                print(f"  [!] Failed: {e} — skipping")
+                continue
+
+        # aggregate across seeds if we have all of them
+        if len(seed_results) == N_SEEDS:
+            aggregated = aggregate_seeds(seed_results, params)
+            all_results.append(aggregated)
+            print(f"\n  [{combo_id}] AGGREGATED across {N_SEEDS} seeds:")
+            print(f"  reward: {aggregated['mean_reward']:.2f} "
+                  f"(seed std: {aggregated['seed_std_reward']:.2f})")
+            print(f"  pass: {aggregated['delivery_rate_passengers']*100:.1f}% "
+                  f"(±{aggregated['seed_std_delivery_passengers']*100:.1f}%)")
+            print(f"  parc: {aggregated['delivery_rate_parcels']*100:.1f}% "
+                  f"(±{aggregated['seed_std_delivery_parcels']*100:.1f}%)")
+
     save_search_results(all_results)
 
-    # restore config to defaults
-    config.REWARD_STEP_EMPTY          = -0.3
-    config.REWARD_STEP_PARCEL_ONLY    = -0.2
-    config.REWARD_STEP_PASSENGER      = -0.1
-    config.REWARD_PASSENGER_DELIVERED = 20
-    config.REWARD_PARCEL_DELIVERED    = 10
-
-    # generate all plots and summary
     print_summary_table(all_results)
+    print_normalized_ranking(all_results)
     plot_top_results(all_results)
-    plot_all_heatmaps(all_results)
     plot_all_3var_heatmaps(all_results)
 
     total_mins = (datetime.now() - start_time).seconds // 60
     print(f"\nTotal time: {total_mins//60}h {total_mins%60}m")
-    print("All done. Check results/reward_search/")
+    print("All done.")

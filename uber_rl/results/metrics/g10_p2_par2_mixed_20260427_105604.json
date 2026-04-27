@@ -1,0 +1,59 @@
+{
+  "run_tag": "g10_p2_par2_mixed_20260427_105604",
+  "scenario": "mixed",
+  "timestamp": "2026-04-27T10:56:04.307499",
+  "config": {
+    "grid_size": 10,
+    "num_passengers": 2,
+    "num_parcels": 2,
+    "max_steps": 300,
+    "reward_step_empty": -0.45,
+    "reward_step_parcel_only": -0.15,
+    "reward_step_passenger": -0.05,
+    "reward_passenger_delivered": 20,
+    "reward_parcel_delivered": 10,
+    "reward_passenger_pickup": 0
+  },
+  "eval_summary": {
+    "mean_reward": 41.48185000000001,
+    "std_reward": 34.90440478045006,
+    "mean_ep_length": 71.843,
+    "n_episodes": 1000
+  },
+  "random_baseline": {
+    "mean_reward": -41.4545,
+    "std_reward": 35.218446441460294
+  },
+  "domain_metrics": {
+    "delivery_rate_passengers": 0.93,
+    "delivery_rate_parcels": 0.901,
+    "delivery_rate_combined": 0.9155,
+    "mean_episode_length": 71.843,
+    "std_episode_length": 77.78946169629918,
+    "mean_empty_driving_ratio": 0.2370975573205487,
+    "std_empty_driving_ratio": 0.19479092234358486,
+    "mean_passenger_wait_steps": 24.4145,
+    "std_passenger_wait_steps": 60.00481388813734,
+    "mean_passenger_detour_factor": 1.186333351534964,
+    "std_passenger_detour_factor": 0.7366286110182511,
+    "mean_passenger_detour_pct": 18.63333515349641,
+    "mean_parcel_detour_factor": 3.51616779428851,
+    "std_parcel_detour_factor": 4.354484229326148,
+    "mean_parcel_detour_pct": 251.61677942885098,
+    "mean_missed_passengers": 0.07,
+    "mean_missed_parcels": 0.099
+  },
+  "algorithm_metrics": {
+    "total_timesteps": 40042496,
+    "final_mean_reward_tb": 51.180999755859375,
+    "initial_mean_reward_tb": -41.2599983215332,
+    "final_ep_length_tb": 48.0,
+    "final_entropy": -0.2923120856285095,
+    "final_explained_variance": 0.9856427311897278,
+    "final_approx_kl": 0.017171585932374,
+    "final_loss": 0.5198924541473389,
+    "steps_to_convergence": 13303808,
+    "area_under_reward_curve": 1536883061.2480469,
+    "log_dir_used": "logs/tensorboard/g10_p2_par2/mixed_17"
+  }
+}

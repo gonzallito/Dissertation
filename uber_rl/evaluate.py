@@ -20,9 +20,12 @@ def manhattan(pos_a: np.ndarray, pos_b: np.ndarray) -> int:
 # Run one episode and collect full history
 # ---------------------------------------------------------------------------
 
-def run_episode_detailed(env, model=None) -> dict:
-    obs, _ = env.reset()
-    done   = False
+def run_episode_detailed(env, model=None, seed=None) -> dict:
+    if seed is not None:
+        obs, _ = env.reset(seed=seed)
+    else:
+        obs, _ = env.reset()
+    done = False
 
     # per-passenger tracking
     pass_wait      = [0] * env.num_passengers    # steps waiting for pickup
@@ -131,7 +134,7 @@ def evaluate_scenario(scenario: str, n_episodes: int = 100) -> dict:
 
     histories = []
     for ep in range(n_episodes):
-        h = run_episode_detailed(env, model=model)
+        h = run_episode_detailed(env, model=model, seed=ep)
         histories.append(h)
 
     env.close()
@@ -347,15 +350,16 @@ if __name__ == "__main__":
 
     for scenario in scenarios:
         # random baseline
-        all_baselines[scenario] = random_baseline(scenario, n_episodes=100)
+        all_baselines[scenario] = random_baseline(scenario, n_episodes=1000)
 
         # PPO evaluation
-        histories, eval_summary = evaluate_scenario(scenario, n_episodes=100)
+        histories, eval_summary = evaluate_scenario(scenario, n_episodes=1000)
         all_results[scenario]   = (histories, eval_summary)
 
         # compute all metrics
         domain    = compute_domain_metrics(None, histories)
-        algorithm = load_tb_metrics(scenario)
+        config_tag = f"g{config.GRID_SIZE}_p{config.NUM_PASSENGERS}_par{config.NUM_PARCELS}"
+        algorithm  = load_tb_metrics(scenario, config_tag=config_tag)
         run_tag   = make_run_tag(scenario)
 
         # print to terminal
