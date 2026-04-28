@@ -1,0 +1,59 @@
+{
+  "run_tag": "g10_p2_par2_mixed_20260427_214732",
+  "scenario": "mixed",
+  "timestamp": "2026-04-27T21:47:32.993093",
+  "config": {
+    "grid_size": 10,
+    "num_passengers": 2,
+    "num_parcels": 2,
+    "max_steps": 300,
+    "reward_step_empty": -0.35,
+    "reward_step_parcel_only": -0.2,
+    "reward_step_passenger": -0.05,
+    "reward_passenger_delivered": 20,
+    "reward_parcel_delivered": 10,
+    "reward_passenger_pickup": 0
+  },
+  "eval_summary": {
+    "mean_reward": 44.45699999999997,
+    "std_reward": 25.228833227083634,
+    "mean_ep_length": 72.067,
+    "n_episodes": 1000
+  },
+  "random_baseline": {
+    "mean_reward": -35.87020000000001,
+    "std_reward": 26.46595637720274
+  },
+  "domain_metrics": {
+    "delivery_rate_passengers": 0.938,
+    "delivery_rate_parcels": 0.9,
+    "delivery_rate_combined": 0.919,
+    "mean_episode_length": 72.067,
+    "std_episode_length": 80.51493346578633,
+    "mean_empty_driving_ratio": 0.26385149555381804,
+    "std_empty_driving_ratio": 0.1840477277909164,
+    "mean_passenger_wait_steps": 18.5095,
+    "std_passenger_wait_steps": 44.840482933951556,
+    "mean_passenger_detour_factor": 1.549295613767895,
+    "std_passenger_detour_factor": 1.508516936824583,
+    "mean_passenger_detour_pct": 54.92956137678951,
+    "mean_parcel_detour_factor": 2.4120950550901528,
+    "std_parcel_detour_factor": 3.1260466038976538,
+    "mean_parcel_detour_pct": 141.2095055090153,
+    "mean_missed_passengers": 0.062,
+    "mean_missed_parcels": 0.1
+  },
+  "algorithm_metrics": {
+    "total_timesteps": 50003968,
+    "final_mean_reward_tb": 52.095001220703125,
+    "initial_mean_reward_tb": -37.75,
+    "final_ep_length_tb": 47.130001068115234,
+    "final_entropy": -0.292828232049942,
+    "final_explained_variance": 0.984754204750061,
+    "final_approx_kl": 0.012069715186953545,
+    "final_loss": 0.5122870802879333,
+    "steps_to_convergence": 14614528,
+    "area_under_reward_curve": 2063495491.6171875,
+    "log_dir_used": "logs/tensorboard/g10_p2_par2/mixed_25"
+  }
+}
