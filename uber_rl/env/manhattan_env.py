@@ -1,8 +1,8 @@
 import numpy as np
 import gymnasium as gym
 from gymnasium import spaces
-from dataclasses import dataclass, field
-from typing import List, Optional
+from dataclasses import dataclass
+from typing import List
 import sys
 import os
 
@@ -26,9 +26,6 @@ class Parcel:
     destination: np.ndarray     # dropoff locker position
     onboard: bool = False
     delivered: bool = False
-    
-    
-    
     
 # ---------------------------------------------------------------------------
 # Environment
@@ -54,7 +51,7 @@ class ManhattanEnv(gym.Env):
         obs_size = self._get_obs_size()
         self.observation_space = spaces.Box(
             low=0.0,
-            high=1.0,
+            high=1.0, # Everything is normalized between 0 and 1
             shape=(obs_size,),
             dtype=np.float32
         )
@@ -63,22 +60,35 @@ class ManhattanEnv(gym.Env):
         self.uber_pos:      np.ndarray       = None
         self.passengers:    List[Passenger]  = []
         self.parcels:       List[Parcel]     = []
+        self.traffic_grid:  np.ndarray       = None
         self.current_step:  int              = 0
 
     def _get_obs_size(self) -> int:
         # uber position: 2
         # per passenger: origin(2) + destination(2) + onboard(1) + delivered(1) = 6
         # per parcel:    origin(2) + destination(2) + onboard(1) + delivered(1) = 6
-        return 2 + self.num_passengers * 6 + self.num_parcels * 6
+        # traffic grid:  grid_size * grid_size (flattened)
+        base_size = 2 + (self.num_passengers * 6) + (self.num_parcels * 6)
+        traffic_size = self.grid_size * self.grid_size
+        return base_size + traffic_size
     
-    
-    
-    
+    def _generate_traffic(self):
+        """
+        Generates a grid representing time-cost multipliers.
+        1 = Clear road (1 tick), 2 = Moderate traffic, 3 = Heavy traffic.
+        """
+        traffic = np.ones((self.grid_size, self.grid_size), dtype=np.float32)
+        
+        # Create a vertical "Avenue" of heavy traffic in the middle
+        mid = self.grid_size // 2
+        traffic[:, mid] = 3.0 
+        traffic[:, mid - 1] = 2.0
+        
+        return traffic
+
     def reset(self, seed=None, options=None):
         super().reset(seed=seed)
-        self.current_step = 0
 
-        # all positions are generated without overlap
         used_positions = set()
 
         def random_pos():
@@ -98,12 +108,18 @@ class ManhattanEnv(gym.Env):
             destination = random_pos()
             self.passengers.append(Passenger(origin=origin, destination=destination))
 
-        # spawn parcels (origin = pickup locker, destination = dropoff locker)
+        # spawn parcels
         self.parcels = []
         for _ in range(self.num_parcels):
             origin      = random_pos()
             destination = random_pos()
             self.parcels.append(Parcel(origin=origin, destination=destination))
+            
+        # Initialize the traffic grid for the episode
+        self.traffic_grid = self._generate_traffic()
+        
+        # Global clock (Ticks)
+        self.current_step = 0
 
         return self._get_obs(), {}
 
@@ -127,17 +143,17 @@ class ManhattanEnv(gym.Env):
             obs.append(float(parcel.onboard))
             obs.append(float(parcel.delivered))
 
+        # traffic states (flattened and normalized by the max traffic value of 3.0)
+        normalized_traffic = self.traffic_grid.flatten() / 3.0
+        obs.extend(normalized_traffic)
+
         return np.array(obs, dtype=np.float32)
     
-    
-    
-    
     def step(self, action: int):
-        self.current_step += 1
         reward = 0.0
 
         # ---------------------------------------------------------------
-        # Movement (0=up, 1=down, 2=left, 3=right)
+        # 1. Movement (0=up, 1=down, 2=left, 3=right)
         # ---------------------------------------------------------------
         new_pos = self.uber_pos.copy()
         if action == 0:   new_pos[0] = max(0, self.uber_pos[0] - 1)
@@ -145,16 +161,25 @@ class ManhattanEnv(gym.Env):
         elif action == 2: new_pos[1] = max(0, self.uber_pos[1] - 1)
         elif action == 3: new_pos[1] = min(self.grid_size - 1, self.uber_pos[1] + 1)
         self.uber_pos = new_pos
+        
+        uber_y = int(self.uber_pos[0])
+        uber_x = int(self.uber_pos[1])
+        uber = (uber_y, uber_x)
 
         # ---------------------------------------------------------------
-        # Auto interact — runs every step based on current cell
+        # 2. Time (Tick) Calculation
         # ---------------------------------------------------------------
-        uber = tuple(self.uber_pos.astype(int))
+        traffic_multiplier = self.traffic_grid[uber_y, uber_x]
+        self.current_step += int(traffic_multiplier)
 
+        # ---------------------------------------------------------------
+        # 3. Auto interact (Pickups/Dropoffs)
+        # ---------------------------------------------------------------
         # --- passenger pickup ---
         if self.scenario != config.SCENARIO_PARCELS:
             passenger_onboard = any(p.onboard for p in self.passengers)
             for p in self.passengers:
+                # Capacity Constraint: Can only pick up if no passenger is currently onboard
                 if (not p.onboard and not p.delivered
                         and tuple(p.origin.astype(int)) == uber
                         and not passenger_onboard):
@@ -165,6 +190,7 @@ class ManhattanEnv(gym.Env):
         # --- parcel pickup ---
         if self.scenario != config.SCENARIO_PEOPLE:
             for parcel in self.parcels:
+                # Infinite parcel capacity constraint applied here
                 if (not parcel.onboard and not parcel.delivered
                         and tuple(parcel.origin.astype(int)) == uber):
                     parcel.onboard = True
@@ -186,7 +212,7 @@ class ManhattanEnv(gym.Env):
                     reward += config.REWARD_PARCEL_DELIVERED
 
         # ---------------------------------------------------------------
-        # Step penalty based on cargo state
+        # 4. Multiplicative Step Penalty
         # ---------------------------------------------------------------
         if self.scenario != config.SCENARIO_PARCELS:
             passenger_onboard = any(p.onboard for p in self.passengers)
@@ -196,28 +222,29 @@ class ManhattanEnv(gym.Env):
         has_parcels = any(parcel.onboard for parcel in self.parcels)
 
         if passenger_onboard:
-            reward += config.REWARD_STEP_PASSENGER
+            base_penalty = config.REWARD_STEP_PASSENGER
         elif has_parcels:
-            reward += config.REWARD_STEP_PARCEL_ONLY
+            base_penalty = config.REWARD_STEP_PARCEL_ONLY
         else:
-            reward += config.REWARD_STEP_EMPTY
+            base_penalty = config.REWARD_STEP_EMPTY
+
+        # Apply traffic impedance to the step penalty
+        reward += (base_penalty * traffic_multiplier)
 
         # ---------------------------------------------------------------
-        # Termination
+        # 5. Termination
         # ---------------------------------------------------------------
         passengers_done = all(p.delivered for p in self.passengers)
         parcels_done    = all(parcel.delivered for parcel in self.parcels)
         terminated      = passengers_done and parcels_done
+        
+        # Truncate based on ticks burned, not physical steps taken
         truncated       = self.current_step >= self.max_steps
 
         return self._get_obs(), reward, terminated, truncated, {}
     
-    
-    
-    
     def render(self):
         grid = [["." for _ in range(self.grid_size)] for _ in range(self.grid_size)]
-
         uber = tuple(self.uber_pos.astype(int))
 
         # mark parcel origins and destinations
@@ -242,24 +269,30 @@ class ManhattanEnv(gym.Env):
         grid[uber[0]][uber[1]] = "U"
 
         # print
-        print(f"\nStep: {self.current_step}")
+        print(f"\nTick: {self.current_step} / {self.max_steps}")
         print("+" + "---" * self.grid_size + "+")
-        for row in grid:
-            print("| " + "  ".join(row) + " |")
+        for r in range(self.grid_size):
+            row_str = ""
+            for c in range(self.grid_size):
+                # Visualize traffic levels lightly in the background if empty
+                if grid[r][c] == ".":
+                    if self.traffic_grid[r, c] == 3:
+                        row_str += ":::  " # Heavy
+                    elif self.traffic_grid[r, c] == 2:
+                        row_str += "::   " # Moderate
+                    else:
+                        row_str += ".    " # Clear
+                else:
+                    row_str += grid[r][c] + "    "
+            print("| " + row_str + "|")
         print("+" + "---" * self.grid_size + "+")
 
         # legend
         passenger_onboard = any(p.onboard for p in self.passengers)
         parcels_onboard   = [i for i, parcel in enumerate(self.parcels) if parcel.onboard]
-        print(f"U=uber  P=passenger waiting  X=passenger dest  L=locker  D=dropoff")
+        print(f"U=uber  P=passenger waiting  X=passenger dest  L=locker  D=dropoff  :=traffic")
         print(f"Passenger onboard: {passenger_onboard}")
         print(f"Parcels onboard:   {parcels_onboard}")
-        
-        
-        
-# ---------------------------------------------------------------------------
-# Sanity check — run directly: python env/manhattan_env.py
-# ---------------------------------------------------------------------------
 
 if __name__ == "__main__":
     from gymnasium.utils.env_checker import check_env
@@ -279,7 +312,7 @@ if __name__ == "__main__":
     env.render()
 
     total_reward = 0
-    for step in range(20):
+    for step_num in range(20):
         action = env.action_space.sample()
         obs, reward, terminated, truncated, _ = env.step(action)
         total_reward += reward

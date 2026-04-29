@@ -1,0 +1,59 @@
+{
+  "run_tag": "g10_p2_par2_mixed_20260429_115527",
+  "scenario": "mixed",
+  "timestamp": "2026-04-29T11:55:27.071212",
+  "config": {
+    "grid_size": 10,
+    "num_passengers": 2,
+    "num_parcels": 2,
+    "max_steps": 300,
+    "reward_step_empty": -0.4,
+    "reward_step_parcel_only": -0.2,
+    "reward_step_passenger": -0.1,
+    "reward_passenger_delivered": 20,
+    "reward_parcel_delivered": 10,
+    "reward_passenger_pickup": 0
+  },
+  "eval_summary": {
+    "mean_reward": 24.393499999999992,
+    "std_reward": 39.19844573130422,
+    "mean_ep_length": 111.236,
+    "n_episodes": 1000
+  },
+  "random_baseline": {
+    "mean_reward": -54.769300000000094,
+    "std_reward": 28.384260911815225
+  },
+  "domain_metrics": {
+    "delivery_rate_passengers": 0.876,
+    "delivery_rate_parcels": 0.739,
+    "delivery_rate_combined": 0.8075,
+    "mean_episode_length": 111.236,
+    "std_episode_length": 104.5533371251248,
+    "mean_empty_driving_ratio": 0.24178223265074616,
+    "std_empty_driving_ratio": 0.21981875654610555,
+    "mean_passenger_wait_steps": 22.9285,
+    "std_passenger_wait_steps": 55.15486730788136,
+    "mean_passenger_detour_factor": 1.5403514278086197,
+    "std_passenger_detour_factor": 1.7100749212133726,
+    "mean_passenger_detour_pct": 54.03514278086197,
+    "mean_parcel_detour_factor": 2.950243229556491,
+    "std_parcel_detour_factor": 3.814022032389344,
+    "mean_parcel_detour_pct": 195.0243229556491,
+    "mean_missed_passengers": 0.124,
+    "mean_missed_parcels": 0.261
+  },
+  "algorithm_metrics": {
+    "total_timesteps": 30015488,
+    "final_mean_reward_tb": 44.39799880981445,
+    "initial_mean_reward_tb": -54.12799835205078,
+    "final_ep_length_tb": 58.47999954223633,
+    "final_entropy": -0.49924373626708984,
+    "final_explained_variance": 0.94935542345047,
+    "final_approx_kl": 0.01649690419435501,
+    "final_loss": 1.5250487327575684,
+    "steps_to_convergence": 24772608,
+    "area_under_reward_curve": 129381170.31616211,
+    "log_dir_used": "logs/tensorboard/g10_p2_par2/mixed_36"
+  }
+}
