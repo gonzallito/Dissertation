@@ -41,7 +41,7 @@ SEARCH_SPACE = {
 # ---------------------------------------------------------------------------
 # Constants
 # ---------------------------------------------------------------------------
-TIMESTEPS  = 25_000_000
+TIMESTEPS  = 30_000_000
 N_EVAL_EPS = 1000        # per seed — total across 3 seeds = 3000 episodes
 N_SEEDS    = 3           # number of independent training seeds
 SEEDS      = [42, 123, 777]  # fixed seeds for reproducibility
