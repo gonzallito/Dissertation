@@ -37,7 +37,13 @@ def run_episode(scenario: str, use_random: bool = False, seed: int = 42):
     if not use_random:
         config_tag = f"g{config.GRID_SIZE}_p{config.NUM_PASSENGERS}_par{config.NUM_PARCELS}"
         model_path = f"models/{scenario}/{config_tag}/final_model"
-        model = PPO.load(model_path)
+        
+        # Fallback to random if model doesn't exist yet for visual sanity checks
+        if os.path.exists(model_path + ".zip"):
+            model = PPO.load(model_path)
+        else:
+            print(f"Warning: {model_path} not found. Defaulting to random policy.")
+            use_random = True
 
     # record state at each step
     history = []
@@ -63,15 +69,19 @@ def run_episode(scenario: str, use_random: bool = False, seed: int = 42):
 def _snapshot(env: ManhattanEnv) -> dict:
     return {
         "uber":       env.uber_pos.copy(),
-        "passengers": [(p.origin.copy(), p.destination.copy(),
-                        p.onboard, p.delivered) for p in env.passengers],
-        "parcels":    [(par.origin.copy(), par.destination.copy(),
-                        par.onboard, par.delivered) for par in env.parcels],
-        # Capture the traffic grid for the renderer
+        
+        # Safely copy coordinates only if they exist (are not None)
+        "passengers": [(p.origin.copy() if p.origin is not None else None, 
+                        p.destination.copy() if p.destination is not None else None,
+                        p.is_active, p.onboard, p.delivered) for p in env.passengers],
+                        
+        "parcels":    [(par.origin.copy() if par.origin is not None else None, 
+                        par.destination.copy() if par.destination is not None else None,
+                        par.is_active, par.onboard, par.delivered) for par in env.parcels],
+                        
         "traffic":    env.traffic_grid.copy() if hasattr(env, 'traffic_grid') else np.ones((env.grid_size, env.grid_size)),
         "step":       env.current_step,
     }
-
 # ---------------------------------------------------------------------------
 # Animate one episode
 # ---------------------------------------------------------------------------
@@ -103,9 +113,8 @@ def animate_episode(scenario: str, use_random: bool = False,
                 elif t_val == 2.0:
                     bg_color = COLORS["traffic_mod"]
                 else:
-                    continue # leave as standard background
+                    continue 
                 
-                # Draw the colored square behind everything else (zorder=0)
                 ax.add_patch(plt.Rectangle(
                     (x - 0.5, y - 0.5), 1, 1,
                     facecolor=bg_color, edgecolor='none', zorder=0
@@ -133,8 +142,8 @@ def animate_episode(scenario: str, use_random: bool = False,
             )
 
         # --- parcels ---
-        for pai, (par_origin, par_dest, onboard, delivered) in enumerate(snap["parcels"]):
-            if scenario == config.SCENARIO_PEOPLE:
+        for pai, (par_origin, par_dest, is_active, onboard, delivered) in enumerate(snap["parcels"]):
+            if scenario == config.SCENARIO_PEOPLE or not is_active:
                 continue
             col = COLORS["delivered"] if delivered else COLORS["locker"]
             if not delivered and not onboard:
@@ -159,10 +168,10 @@ def animate_episode(scenario: str, use_random: bool = False,
                     color="white", zorder=4)
 
         # --- passengers ---
-        for pi, (p_origin, p_dest, onboard, delivered) in enumerate(snap["passengers"]):
-            if scenario == config.SCENARIO_PARCELS:
+        for pi, (p_origin, p_dest, is_active, onboard, delivered) in enumerate(snap["passengers"]):
+            if scenario == config.SCENARIO_PARCELS or not is_active:
                 continue
-            # destination marker always visible until delivered
+            
             col_d = COLORS["delivered"] if delivered else COLORS["pass_dest"]
             ax.add_patch(plt.Circle(
                 (p_dest[1], p_dest[0]), 0.38,
@@ -172,7 +181,7 @@ def animate_episode(scenario: str, use_random: bool = False,
                     ha="center", va="center",
                     fontsize=10, fontweight="bold",
                     color="white", zorder=4)
-            # origin marker only while waiting
+                    
             if not onboard and not delivered:
                 ax.add_patch(plt.Circle(
                     (p_origin[1], p_origin[0]), 0.38,
@@ -196,7 +205,7 @@ def animate_episode(scenario: str, use_random: bool = False,
 
         # --- axes ---
         ax.set_xlim(-0.5, gs - 0.5)
-        ax.set_ylim(gs - 0.5, -0.5)   # flip y so row 0 is at top
+        ax.set_ylim(gs - 0.5, -0.5)   
         ax.set_xticks(range(gs))
         ax.set_yticks(range(gs))
         ax.set_xticklabels([])
@@ -204,10 +213,12 @@ def animate_episode(scenario: str, use_random: bool = False,
         ax.tick_params(length=0)
 
         # --- title & info ---
-        pass_on  = any(p[2] for p in snap["passengers"])
-        parc_on  = sum(1 for par in snap["parcels"] if par[2])
-        pass_del = sum(1 for p in snap["passengers"] if p[3])
-        parc_del = sum(1 for par in snap["parcels"] if par[3])
+        pass_on  = any(p[3] for p in snap["passengers"] if p[2]) 
+        parc_on  = sum(1 for par in snap["parcels"] if par[2] and par[3])
+        
+        # Count active entities on the board instead of total delivered
+        pass_active = sum(1 for p in snap["passengers"] if p[2])
+        parc_active = sum(1 for par in snap["parcels"] if par[2])
 
         cargo_str = []
         if pass_on:  cargo_str.append("passenger onboard")
@@ -217,8 +228,7 @@ def animate_episode(scenario: str, use_random: bool = False,
         ax.set_title(
             f"{scenario.upper()} — {policy_label}\n"
             f"Tick {snap['step']}  |  cargo: {', '.join(cargo_str)}\n"
-            f"Delivered — passengers: {pass_del}/{config.NUM_PASSENGERS}  "
-            f"parcels: {parc_del}/{config.NUM_PARCELS}",
+            f"Active Requests — passengers: {pass_active}  parcels: {parc_active}",
             fontsize=10, loc="left"
         )
 
@@ -238,7 +248,7 @@ def animate_episode(scenario: str, use_random: bool = False,
         fig,
         draw_frame,
         frames=len(history),
-        interval=400,       # ms per frame
+        interval=400,       
         repeat=False
     )
 
@@ -261,18 +271,11 @@ def generate_multiple_episodes(scenario: str, n_episodes: int = 10,
     for seed in range(n_episodes):
         history, total_reward = run_episode(scenario, use_random=use_random, seed=seed)
 
-        # count deliveries in final frame
-        final       = history[-1]
-        pass_del    = sum(1 for p in final["passengers"] if p[3])
-        parc_del    = sum(1 for par in final["parcels"] if par[3])
-        steps       = final["step"]
+        final = history[-1]
+        steps = final["step"]
 
-        print(f"  seed {seed:2d} | ticks: {steps:4d} | "
-              f"passenger: {pass_del}/{config.NUM_PASSENGERS} | "
-              f"parcels: {parc_del}/{config.NUM_PARCELS} | "
-              f"reward: {total_reward:.2f}")
+        print(f"  seed {seed:2d} | ticks: {steps:4d} | reward: {total_reward:.2f}")
 
-        # save gif with seed in filename
         fig, ax = plt.subplots(figsize=(7, 7))
         fig.patch.set_facecolor(COLORS["background"])
         ax.set_facecolor(COLORS["background"])
@@ -283,7 +286,6 @@ def generate_multiple_episodes(scenario: str, n_episodes: int = 10,
             ax.set_facecolor(COLORS["background"])
             snap = history[frame_idx]
 
-            # --- traffic background ---
             traffic = snap["traffic"]
             for y in range(gs):
                 for x in range(gs):
@@ -313,7 +315,9 @@ def generate_multiple_episodes(scenario: str, n_episodes: int = 10,
                         color=COLORS["trail"], linewidth=3,
                         alpha=alpha, solid_capstyle="round", zorder=2)
 
-            for pai, (par_origin, par_dest, onboard, delivered) in enumerate(snap["parcels"]):
+            for pai, (par_origin, par_dest, is_active, onboard, delivered) in enumerate(snap["parcels"]):
+                if scenario == config.SCENARIO_PEOPLE or not is_active:
+                    continue
                 col = COLORS["delivered"] if delivered else COLORS["locker"]
                 if not delivered and not onboard:
                     ax.add_patch(plt.Rectangle(
@@ -332,7 +336,9 @@ def generate_multiple_episodes(scenario: str, n_episodes: int = 10,
                         fontsize=11, fontweight="bold",
                         color="white", zorder=4)
 
-            for pi, (p_origin, p_dest, onboard, delivered) in enumerate(snap["passengers"]):
+            for pi, (p_origin, p_dest, is_active, onboard, delivered) in enumerate(snap["passengers"]):
+                if scenario == config.SCENARIO_PARCELS or not is_active:
+                    continue
                 col_d = COLORS["delivered"] if delivered else COLORS["pass_dest"]
                 ax.add_patch(plt.Circle((p_dest[1], p_dest[0]), 0.38,
                                         color=col_d, zorder=3))
@@ -365,10 +371,11 @@ def generate_multiple_episodes(scenario: str, n_episodes: int = 10,
             ax.set_yticklabels([])
             ax.tick_params(length=0)
 
-            pass_on  = any(p[2] for p in snap["passengers"])
-            parc_on  = sum(1 for par in snap["parcels"] if par[2])
-            pass_del = sum(1 for p in snap["passengers"] if p[3])
-            parc_del = sum(1 for par in snap["parcels"] if par[3])
+            pass_on  = any(p[3] for p in snap["passengers"] if p[2])
+            parc_on  = sum(1 for par in snap["parcels"] if par[2] and par[3])
+            pass_active = sum(1 for p in snap["passengers"] if p[2])
+            parc_active = sum(1 for par in snap["parcels"] if par[2])
+            
             cargo_str = []
             if pass_on:  cargo_str.append("passenger onboard")
             if parc_on:  cargo_str.append(f"{parc_on} parcel(s) onboard")
@@ -377,8 +384,7 @@ def generate_multiple_episodes(scenario: str, n_episodes: int = 10,
             ax.set_title(
                 f"MIXED — PPO | seed {seed}\n"
                 f"Tick {snap['step']}  |  cargo: {', '.join(cargo_str)}\n"
-                f"Delivered — passengers: {pass_del}/{config.NUM_PASSENGERS}  "
-                f"parcels: {parc_del}/{config.NUM_PARCELS}",
+                f"Active Requests — passengers: {pass_active}  parcels: {parc_active}",
                 fontsize=10, loc="left"
             )
 
@@ -401,28 +407,19 @@ def generate_multiple_episodes(scenario: str, n_episodes: int = 10,
         plt.close(fig)
 
     print(f"\nAll {n_episodes} episodes saved to results/")
-    
-# ---------------------------------------------------------------------------
-# Main — show all 3 scenarios, PPO vs random side by side
-# ---------------------------------------------------------------------------
 
 if __name__ == "__main__":
     scenarios = [
-        #config.SCENARIO_PEOPLE,
-        #config.SCENARIO_PARCELS,
         config.SCENARIO_MIXED,
     ]
 
     print("Controls: close each window to advance to the next scenario.\n")
 
     for scenario in scenarios:
-        print(f"\nShowing: {scenario.upper()} — PPO policy")
+        # Note: If you don't have a trained model for the dynamic environment yet, 
+        # this will automatically fall back to the Random Policy so you can verify the spawning.
+        print(f"\nShowing: {scenario.upper()} — PPO/Random policy")
         animate_episode(scenario, use_random=False, seed=42, save=True)
 
-        # print(f"Showing: {scenario.upper()} — Random policy")
-        # animate_episode(scenario, use_random=True,  seed=42, save=True)
-
     print("\nAll animations saved to results/")
-    
-    # generate multiple mixed episodes for analysis
     generate_multiple_episodes(config.SCENARIO_MIXED, n_episodes=10)

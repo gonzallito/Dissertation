@@ -15,17 +15,29 @@ import config
 
 @dataclass
 class Passenger:
-    origin: np.ndarray          # where they spawn and wait
-    destination: np.ndarray     # where they need to go
+    origin: np.ndarray = None       # where they spawn and wait
+    destination: np.ndarray = None  # where they need to go
+    is_active: bool = False         # MASK: True if waiting or onboard, False if slot is empty
     onboard: bool = False
     delivered: bool = False
+    
+    # --- Metrics Tracking ---
+    spawn_tick: int = 0             # The exact tick the passenger appeared
+    pickup_tick: int = 0            # The exact tick they were picked up
+    wait_time: int = 0              # Passive tracker for how long they waited
 
 @dataclass
 class Parcel:
-    origin: np.ndarray          # pickup locker position
-    destination: np.ndarray     # dropoff locker position
+    origin: np.ndarray = None
+    destination: np.ndarray = None
+    is_active: bool = False         # MASK: True if waiting or onboard
     onboard: bool = False
     delivered: bool = False
+    
+    # --- Metrics Tracking ---
+    spawn_tick: int = 0
+    pickup_tick: int = 0
+    wait_time: int = 0
     
 # ---------------------------------------------------------------------------
 # Environment
@@ -65,10 +77,10 @@ class ManhattanEnv(gym.Env):
 
     def _get_obs_size(self) -> int:
         # uber position: 2
-        # per passenger: origin(2) + destination(2) + onboard(1) + delivered(1) = 6
-        # per parcel:    origin(2) + destination(2) + onboard(1) + delivered(1) = 6
+        # per passenger: origin(2) + dest(2) + is_active(1) + onboard(1) + delivered(1) = 7
+        # per parcel:    origin(2) + dest(2) + is_active(1) + onboard(1) + delivered(1) = 7
         # traffic grid:  grid_size * grid_size (flattened)
-        base_size = 2 + (self.num_passengers * 6) + (self.num_parcels * 6)
+        base_size = 2 + (self.num_passengers * 7) + (self.num_parcels * 7)
         traffic_size = self.grid_size * self.grid_size
         return base_size + traffic_size
     
@@ -85,65 +97,93 @@ class ManhattanEnv(gym.Env):
         traffic[:, mid - 1] = 2.0
         
         return traffic
+    
+    def _attempt_spawn(self):
+        """Randomly spawns new entities into inactive slots based on probability."""
+        # Helper to get a random position that isn't currently occupied
+        def random_pos():
+            return np.array([
+                self.np_random.integers(0, self.grid_size),
+                self.np_random.integers(0, self.grid_size)
+            ], dtype=np.float32)
+
+        # Try to spawn passengers
+        for p in self.passengers:
+            if not p.is_active:
+                if self.np_random.random() < config.SPAWN_PROB_PASSENGER:
+                    p.origin = random_pos()
+                    p.destination = random_pos()
+                    p.is_active = True
+                    p.onboard = False
+                    p.delivered = False
+                    p.spawn_tick = self.current_step
+                    p.wait_time = 0
+
+        # Try to spawn parcels
+        for parcel in self.parcels:
+            if not parcel.is_active:
+                if self.np_random.random() < config.SPAWN_PROB_PARCEL:
+                    parcel.origin = random_pos()
+                    parcel.destination = random_pos()
+                    parcel.is_active = True
+                    parcel.onboard = False
+                    parcel.delivered = False
+                    parcel.spawn_tick = self.current_step
+                    parcel.wait_time = 0
 
     def reset(self, seed=None, options=None):
         super().reset(seed=seed)
 
-        used_positions = set()
+        # Uber starts at a random position
+        self.uber_pos = np.array([
+            self.np_random.integers(0, self.grid_size),
+            self.np_random.integers(0, self.grid_size)
+        ], dtype=np.float32)
 
-        def random_pos():
-            while True:
-                pos = tuple(self.np_random.integers(0, self.grid_size, size=2))
-                if pos not in used_positions:
-                    used_positions.add(pos)
-                    return np.array(pos, dtype=np.float32)
-
-        # uber starts at a random position
-        self.uber_pos = random_pos()
-
-        # spawn passengers
-        self.passengers = []
-        for _ in range(self.num_passengers):
-            origin      = random_pos()
-            destination = random_pos()
-            self.passengers.append(Passenger(origin=origin, destination=destination))
-
-        # spawn parcels
-        self.parcels = []
-        for _ in range(self.num_parcels):
-            origin      = random_pos()
-            destination = random_pos()
-            self.parcels.append(Parcel(origin=origin, destination=destination))
+        # Initialize slots with INACTIVE placeholder entities
+        self.passengers = [Passenger() for _ in range(self.num_passengers)]
+        self.parcels = [Parcel() for _ in range(self.num_parcels)]
             
-        # Initialize the traffic grid for the episode
+        # Initialize the traffic grid and clock
         self.traffic_grid = self._generate_traffic()
-        
-        # Global clock (Ticks)
         self.current_step = 0
+        
+        # Roll the dice to see if anyone is waiting right at the start of the episode
+        self._attempt_spawn()
 
         return self._get_obs(), {}
 
     def _get_obs(self) -> np.ndarray:
         obs = []
 
-        # uber position normalized to [0, 1]
+        # Uber position normalized
         obs.extend(self.uber_pos / (self.grid_size - 1))
 
-        # passenger states
+        # Passenger states
         for p in self.passengers:
-            obs.extend(p.origin      / (self.grid_size - 1))
-            obs.extend(p.destination / (self.grid_size - 1))
-            obs.append(float(p.onboard))
-            obs.append(float(p.delivered))
+            if p.is_active:
+                obs.extend(p.origin / (self.grid_size - 1))
+                obs.extend(p.destination / (self.grid_size - 1))
+                obs.append(1.0) # is_active = True
+                obs.append(float(p.onboard))
+                obs.append(float(p.delivered))
+            else:
+                # Mask out inactive slots with zeros so the network ignores them
+                obs.extend([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
 
-        # parcel states
+        # Parcel states
         for parcel in self.parcels:
-            obs.extend(parcel.origin      / (self.grid_size - 1))
-            obs.extend(parcel.destination / (self.grid_size - 1))
-            obs.append(float(parcel.onboard))
-            obs.append(float(parcel.delivered))
+            if parcel.is_active:
+                obs.extend(parcel.origin / (self.grid_size - 1))
+                obs.extend(parcel.destination / (self.grid_size - 1))
+                obs.append(1.0) # is_active = True
+                obs.append(float(parcel.onboard))
+                obs.append(float(parcel.delivered))
+            else:
+                # Mask out inactive slots
+                obs.extend([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
 
-        # traffic states (flattened and normalized by the max traffic value of 3.0)
+        # Traffic states
         normalized_traffic = self.traffic_grid.flatten() / 3.0
         obs.extend(normalized_traffic)
 
@@ -167,59 +207,72 @@ class ManhattanEnv(gym.Env):
         uber = (uber_y, uber_x)
 
         # ---------------------------------------------------------------
-        # 2. Time (Tick) Calculation
+        # 2. Time (Tick) Calculation & Wait Time Tracking
         # ---------------------------------------------------------------
-        traffic_multiplier = self.traffic_grid[uber_y, uber_x]
-        self.current_step += int(traffic_multiplier)
+        traffic_multiplier = int(self.traffic_grid[uber_y, uber_x])
+        self.current_step += traffic_multiplier
+
+        # Actively increase the wait time for anyone waiting in the city
+        for p in self.passengers:
+            if p.is_active and not p.onboard:
+                p.wait_time += traffic_multiplier
+                
+        for parcel in self.parcels:
+            if parcel.is_active and not parcel.onboard:
+                parcel.wait_time += traffic_multiplier
 
         # ---------------------------------------------------------------
         # 3. Auto interact (Pickups/Dropoffs)
         # ---------------------------------------------------------------
         # --- passenger pickup ---
         if self.scenario != config.SCENARIO_PARCELS:
-            passenger_onboard = any(p.onboard for p in self.passengers)
+            passenger_onboard = any(p.onboard for p in self.passengers if p.is_active)
             for p in self.passengers:
-                # Capacity Constraint: Can only pick up if no passenger is currently onboard
-                if (not p.onboard and not p.delivered
-                        and tuple(p.origin.astype(int)) == uber
+                if (p.is_active and not p.onboard 
+                        and tuple(p.origin.astype(int)) == uber 
                         and not passenger_onboard):
                     p.onboard = True
+                    p.pickup_tick = self.current_step
                     passenger_onboard = True
                     reward += config.REWARD_PASSENGER_PICKUP
 
         # --- parcel pickup ---
         if self.scenario != config.SCENARIO_PEOPLE:
             for parcel in self.parcels:
-                # Infinite parcel capacity constraint applied here
-                if (not parcel.onboard and not parcel.delivered
+                if (parcel.is_active and not parcel.onboard 
                         and tuple(parcel.origin.astype(int)) == uber):
                     parcel.onboard = True
+                    parcel.pickup_tick = self.current_step
 
         # --- passenger dropoff ---
         if self.scenario != config.SCENARIO_PARCELS:
             for p in self.passengers:
-                if (p.onboard and tuple(p.destination.astype(int)) == uber):
-                    p.onboard   = False
+                if p.is_active and p.onboard and tuple(p.destination.astype(int)) == uber:
+                    p.onboard = False
                     p.delivered = True
                     reward += config.REWARD_PASSENGER_DELIVERED
+                    # SLOT RECYCLING: The ride is over, free up the slot for a new spawn!
+                    p.is_active = False 
 
         # --- parcel dropoff ---
         if self.scenario != config.SCENARIO_PEOPLE:
             for parcel in self.parcels:
-                if (parcel.onboard and tuple(parcel.destination.astype(int)) == uber):
-                    parcel.onboard   = False
+                if parcel.is_active and parcel.onboard and tuple(parcel.destination.astype(int)) == uber:
+                    parcel.onboard = False
                     parcel.delivered = True
                     reward += config.REWARD_PARCEL_DELIVERED
+                    # SLOT RECYCLING
+                    parcel.is_active = False 
 
         # ---------------------------------------------------------------
         # 4. Multiplicative Step Penalty
         # ---------------------------------------------------------------
         if self.scenario != config.SCENARIO_PARCELS:
-            passenger_onboard = any(p.onboard for p in self.passengers)
+            passenger_onboard = any(p.onboard for p in self.passengers if p.is_active)
         else:
             passenger_onboard = False
 
-        has_parcels = any(parcel.onboard for parcel in self.parcels)
+        has_parcels = any(parcel.onboard for parcel in self.parcels if parcel.is_active)
 
         if passenger_onboard:
             base_penalty = config.REWARD_STEP_PASSENGER
@@ -228,18 +281,19 @@ class ManhattanEnv(gym.Env):
         else:
             base_penalty = config.REWARD_STEP_EMPTY
 
-        # Apply traffic impedance to the step penalty
         reward += (base_penalty * traffic_multiplier)
 
         # ---------------------------------------------------------------
-        # 5. Termination
+        # 5. Spawning & Termination
         # ---------------------------------------------------------------
-        passengers_done = all(p.delivered for p in self.passengers)
-        parcels_done    = all(parcel.delivered for parcel in self.parcels)
-        terminated      = passengers_done and parcels_done
+        # Roll the dice to see if new demand appears in any newly empty slots
+        self._attempt_spawn()
+
+        # The episode is a continuous shift. It never "terminates" early from success.
+        terminated = False
         
-        # Truncate based on ticks burned, not physical steps taken
-        truncated       = self.current_step >= self.max_steps
+        # It only ends when the driver's shift (max_steps) is over.
+        truncated = self.current_step >= self.max_steps
 
         return self._get_obs(), reward, terminated, truncated, {}
     
@@ -249,21 +303,23 @@ class ManhattanEnv(gym.Env):
 
         # mark parcel origins and destinations
         for i, parcel in enumerate(self.parcels):
-            if not parcel.delivered:
-                if not parcel.onboard:
-                    r, c = parcel.origin.astype(int)
-                    grid[r][c] = f"L"           # locker with parcel waiting
-                r, c = parcel.destination.astype(int)
-                grid[r][c] = f"D"               # dropoff locker
+            if parcel.is_active:
+                if not parcel.delivered:
+                    if not parcel.onboard:
+                        r, c = parcel.origin.astype(int)
+                        grid[r][c] = f"L"           # locker with parcel waiting
+                    r, c = parcel.destination.astype(int)
+                    grid[r][c] = f"D"               # dropoff locker
 
         # mark passengers
         for i, p in enumerate(self.passengers):
-            if not p.delivered:
-                if not p.onboard:
-                    r, c = p.origin.astype(int)
-                    grid[r][c] = "P"            # passenger waiting
-                r, c = p.destination.astype(int)
-                grid[r][c] = "X"               # passenger destination
+            if p.is_active:
+                if not p.delivered:
+                    if not p.onboard:
+                        r, c = p.origin.astype(int)
+                        grid[r][c] = "P"            # passenger waiting
+                    r, c = p.destination.astype(int)
+                    grid[r][c] = "X"               # passenger destination
 
         # mark uber (always on top)
         grid[uber[0]][uber[1]] = "U"
