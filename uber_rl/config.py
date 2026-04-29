@@ -23,3 +23,7 @@ MAX_STEPS = 300
 SCENARIO_PEOPLE  = "people"
 SCENARIO_PARCELS = "parcels"
 SCENARIO_MIXED   = "mixed"
+
+# The probability (per tick) that an empty slot generates a new entity
+SPAWN_PROB_PASSENGER = 0.05  # 5% chance per tick
+SPAWN_PROB_PARCEL = 0.10     # 10% chance per tick (parcels spawn faster)
