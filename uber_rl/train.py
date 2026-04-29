@@ -33,7 +33,7 @@ def train_scenario(scenario: str, total_timesteps: int = 200_000):
 
     # stop early if agent hits a good reward threshold
     stop_callback = StopTrainingOnRewardThreshold(
-        reward_threshold=100.0,
+        reward_threshold=1000.0,
         verbose=1
     )
 
@@ -125,7 +125,7 @@ if __name__ == "__main__":
 
     # train all scenarios
     for scenario in scenarios:
-        train_scenario(scenario, total_timesteps=25_000_000)
+        train_scenario(scenario, total_timesteps=30_000_000)
 
     print("\n" + "="*50)
     print("All training complete.")
