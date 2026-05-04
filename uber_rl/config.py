@@ -13,7 +13,7 @@ REWARD_STEP_PASSENGER = -0.10        # carrying a passenger (with or without par
 
 # Delivery rewards
 REWARD_PASSENGER_DELIVERED = 20
-REWARD_PARCEL_DELIVERED = 10
+REWARD_PARCEL_DELIVERED = 15
 REWARD_PASSENGER_PICKUP = 0
 
 # Episode
@@ -25,5 +25,5 @@ SCENARIO_PARCELS = "parcels"
 SCENARIO_MIXED   = "mixed"
 
 # The probability (per tick) that an empty slot generates a new entity
-SPAWN_PROB_PASSENGER = 0.05  # 5% chance per tick
-SPAWN_PROB_PARCEL = 0.10     # 10% chance per tick (parcels spawn faster)
+SPAWN_PROB_PASSENGER = 0.02
+SPAWN_PROB_PARCEL = 0.10
