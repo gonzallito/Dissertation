@@ -1,6 +1,6 @@
 # config.py
 
-GRID_SIZE = 10
+GRID_SIZE = 20
 
 # Phase 1
 NUM_PASSENGERS = 2
@@ -17,7 +17,7 @@ REWARD_PARCEL_DELIVERED = 15
 REWARD_PASSENGER_PICKUP = 0
 
 # Episode
-MAX_STEPS = 300
+MAX_STEPS = 1000
 
 # Scenarios
 SCENARIO_PEOPLE  = "people"

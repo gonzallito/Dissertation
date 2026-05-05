@@ -20,6 +20,8 @@ def train_scenario(scenario: str, total_timesteps: int = 200_000):
     print(f"\n{'='*50}")
     print(f"Training scenario: {scenario.upper()}")
     print(f"{'='*50}")
+    config_tag = f"g{config.GRID_SIZE}_p{config.NUM_PASSENGERS}_par{config.NUM_PARCELS}"
+
 
     # vectorized env for training (4 parallel envs = faster)
     train_env = make_vec_env(
@@ -33,11 +35,10 @@ def train_scenario(scenario: str, total_timesteps: int = 200_000):
 
     # stop early if agent hits a good reward threshold
     stop_callback = StopTrainingOnRewardThreshold(
-        reward_threshold=1000.0,
+        reward_threshold=10000.0,
         verbose=1
     )
 
-    config_tag = f"g{config.GRID_SIZE}_p{config.NUM_PASSENGERS}_par{config.NUM_PARCELS}"
     
     # evaluate every 5000 steps, save best model
     eval_callback = EvalCallback(
@@ -50,18 +51,17 @@ def train_scenario(scenario: str, total_timesteps: int = 200_000):
         verbose=1
     )
 
-    config_tag = f"g{config.GRID_SIZE}_p{config.NUM_PASSENGERS}_par{config.NUM_PARCELS}"
     # PPO agent
     model = PPO(
         policy="MlpPolicy",
         env=train_env,
         learning_rate=3e-4,
-        n_steps=1024,
+        n_steps=4096,
         batch_size=1024,
         n_epochs=10,
         gamma=0.99,
         ent_coef=0.01, # explore more
-        policy_kwargs=dict(net_arch=dict(pi=[256, 256], vf=[256, 256])),
+        policy_kwargs=dict(net_arch=[512, 512]),
         verbose=1,
         tensorboard_log=f"logs/tensorboard/{config_tag}/",
         device="cuda"
@@ -74,7 +74,6 @@ def train_scenario(scenario: str, total_timesteps: int = 200_000):
     )
 
     # save final model as well
-    config_tag = f"g{config.GRID_SIZE}_p{config.NUM_PASSENGERS}_par{config.NUM_PARCELS}"
     model.save(f"models/{scenario}/{config_tag}/final_model")
     print(f"\nSaved: models/{scenario}/{config_tag}/final_model")
 
@@ -125,7 +124,7 @@ if __name__ == "__main__":
 
     # train all scenarios
     for scenario in scenarios:
-        train_scenario(scenario, total_timesteps=60_000_000)
+        train_scenario(scenario, total_timesteps=500_000_000)
 
     print("\n" + "="*50)
     print("All training complete.")
