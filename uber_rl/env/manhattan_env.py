@@ -86,16 +86,20 @@ class ManhattanEnv(gym.Env):
     
     def _generate_traffic(self):
         """
-        Generates a grid representing time-cost multipliers.
-        1 = Clear road (1 tick), 2 = Moderate traffic, 3 = Heavy traffic.
+        Generates a 20x20 city grid.
+        1 = Clear road, 2 = Moderate traffic (Cross Streets), 3 = Heavy traffic (Main Avenues)
         """
         traffic = np.ones((self.grid_size, self.grid_size), dtype=np.float32)
         
-        # Create a vertical "Avenue" of heavy traffic in the middle
-        mid = self.grid_size // 2
-        traffic[:, mid] = 3.0 
-        traffic[:, mid - 1] = 2.0
-        
+        # Create Vertical "Main Avenues" (Heavy Traffic) every 5 blocks
+        for col in [4, 9, 14, 19]:
+            traffic[:, col] = 3.0
+            
+        # Create Horizontal "Cross Streets" (Moderate Traffic) every 5 blocks
+        for row in [4, 9, 14, 19]:
+            # Use np.maximum so we don't overwrite the heavy traffic intersections
+            traffic[row, :] = np.maximum(traffic[row, :], 2.0)
+            
         return traffic
     
     def _attempt_spawn(self):
