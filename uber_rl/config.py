@@ -12,8 +12,8 @@ REWARD_STEP_PARCEL_ONLY = -0.20      # carrying parcels but no passenger
 REWARD_STEP_PASSENGER = -0.10        # carrying a passenger (with or without parcels)
 
 # Delivery rewards
-REWARD_PASSENGER_DELIVERED = 20
-REWARD_PARCEL_DELIVERED = 15
+REWARD_PASSENGER_DELIVERED = 100
+REWARD_PARCEL_DELIVERED = 75
 REWARD_PASSENGER_PICKUP = 0
 
 # Episode

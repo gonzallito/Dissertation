@@ -1,0 +1,59 @@
+{
+  "run_tag": "g20_p2_par2_mixed_20260507_204538",
+  "scenario": "mixed",
+  "timestamp": "2026-05-07T20:45:38.447903",
+  "config": {
+    "grid_size": 20,
+    "num_passengers": 2,
+    "num_parcels": 2,
+    "max_steps": 500,
+    "reward_step_empty": -0.4,
+    "reward_step_parcel_only": -0.2,
+    "reward_step_passenger": -0.1,
+    "reward_passenger_delivered": 200,
+    "reward_parcel_delivered": 100,
+    "reward_passenger_pickup": 0
+  },
+  "eval_summary": {
+    "mean_reward": -153.86600000000126,
+    "std_reward": 68.56936520050398,
+    "mean_ep_length": 500.09,
+    "n_episodes": 100
+  },
+  "random_baseline": {
+    "mean_reward": -129.17000000000024,
+    "std_reward": 83.71532655374419
+  },
+  "domain_metrics": {
+    "delivery_rate_passengers": 0.015,
+    "delivery_rate_parcels": 0.0,
+    "delivery_rate_combined": 0.0075,
+    "mean_episode_length": 500.09,
+    "std_episode_length": 0.3192177939902473,
+    "mean_empty_driving_ratio": 0.7054946626269374,
+    "std_empty_driving_ratio": 0.41417037341838536,
+    "mean_passenger_wait_steps": 53.0,
+    "std_passenger_wait_steps": 37.58545818087983,
+    "mean_passenger_detour_factor": 9.833333333333334,
+    "std_passenger_detour_factor": 12.138857106492845,
+    "mean_passenger_detour_pct": 883.3333333333334,
+    "mean_parcel_detour_factor": 0.0,
+    "std_parcel_detour_factor": 0.0,
+    "mean_parcel_detour_pct": null,
+    "mean_missed_passengers": 0.985,
+    "mean_missed_parcels": 1.0
+  },
+  "algorithm_metrics": {
+    "total_timesteps": 800014336,
+    "final_mean_reward_tb": -156.5959930419922,
+    "initial_mean_reward_tb": -119.8219985961914,
+    "final_ep_length_tb": 477.6199951171875,
+    "final_entropy": -1.004430890083313,
+    "final_explained_variance": 0.9322534799575806,
+    "final_approx_kl": 0.003563900478184223,
+    "final_loss": 12.222372055053711,
+    "steps_to_convergence": 45056,
+    "area_under_reward_curve": -139915595183.71875,
+    "log_dir_used": "logs/tensorboard/g20_p2_par2/mixed_10"
+  }
+}

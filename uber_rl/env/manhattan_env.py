@@ -75,14 +75,14 @@ class ManhattanEnv(gym.Env):
         self.traffic_grid:  np.ndarray       = None
         self.current_step:  int              = 0
 
-    def _get_obs_size(self) -> int:
-        # uber position: 2
-        # per passenger: origin(2) + dest(2) + is_active(1) + onboard(1) + delivered(1) = 7
-        # per parcel:    origin(2) + dest(2) + is_active(1) + onboard(1) + delivered(1) = 7
-        # traffic grid:  grid_size * grid_size (flattened)
-        base_size = 2 + (self.num_passengers * 7) + (self.num_parcels * 7)
-        traffic_size = self.grid_size * self.grid_size
-        return base_size + traffic_size
+    # In __init__:
+    def _get_obs_size(self):
+        # 2 (uber) + Num Passengers * 7 + Num Parcels * 7
+        # We REMOVED the + (self.grid_size * self.grid_size)
+        base = 2 
+        pass_size = self.num_passengers * 7
+        parc_size = self.num_parcels * 7
+        return base + pass_size + parc_size
     
     def _generate_traffic(self):
         """
@@ -157,40 +157,25 @@ class ManhattanEnv(gym.Env):
 
         return self._get_obs(), {}
 
-    def _get_obs(self) -> np.ndarray:
+    def _get_obs(self):
         obs = []
-
-        # Uber position normalized
-        obs.extend(self.uber_pos / (self.grid_size - 1))
-
-        # Passenger states
+        # 1. Uber pos (2)
+        obs.extend(self.uber_pos)
+        
+        # 2. Passengers (7 each)
         for p in self.passengers:
-            if p.is_active:
-                obs.extend(p.origin / (self.grid_size - 1))
-                obs.extend(p.destination / (self.grid_size - 1))
-                obs.append(1.0) # is_active = True
-                obs.append(float(p.onboard))
-                obs.append(float(p.delivered))
-            else:
-                # Mask out inactive slots with zeros so the network ignores them
-                obs.extend([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
-
-        # Parcel states
-        for parcel in self.parcels:
-            if parcel.is_active:
-                obs.extend(parcel.origin / (self.grid_size - 1))
-                obs.extend(parcel.destination / (self.grid_size - 1))
-                obs.append(1.0) # is_active = True
-                obs.append(float(parcel.onboard))
-                obs.append(float(parcel.delivered))
-            else:
-                # Mask out inactive slots
-                obs.extend([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
-
-        # Traffic states
-        normalized_traffic = self.traffic_grid.flatten() / 3.0
-        obs.extend(normalized_traffic)
-
+            obs.extend(p.origin if p.origin is not None else [-1, -1])
+            obs.extend(p.destination if p.destination is not None else [-1, -1])
+            obs.extend([float(p.is_active), float(p.onboard), float(p.delivered)])
+            
+        # 3. Parcels (7 each)
+        for par in self.parcels:
+            obs.extend(par.origin if par.origin is not None else [-1, -1])
+            obs.extend(par.destination if par.destination is not None else [-1, -1])
+            obs.extend([float(par.is_active), float(par.onboard), float(par.delivered)])
+            
+        # REMOVED: obs.extend(self.traffic_grid.flatten())
+        
         return np.array(obs, dtype=np.float32)
     
     def step(self, action: int):

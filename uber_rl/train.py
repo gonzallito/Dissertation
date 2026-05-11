@@ -5,6 +5,8 @@ from stable_baselines3.common.callbacks import EvalCallback, StopTrainingOnRewar
 from stable_baselines3.common.vec_env import SubprocVecEnv
 import config
 from env.manhattan_env import ManhattanEnv
+import torch
+torch.backends.cudnn.benchmark = True
 
 # ---------------------------------------------------------------------------
 # Directories
@@ -16,7 +18,7 @@ os.makedirs("logs",   exist_ok=True)
 # Training function
 # ---------------------------------------------------------------------------
 
-def train_scenario(scenario: str, total_timesteps: int = 200_000):
+def train_scenario(scenario: str, total_timesteps: int = 300_000_000):
     print(f"\n{'='*50}")
     print(f"Training scenario: {scenario.upper()}")
     print(f"{'='*50}")
@@ -26,7 +28,7 @@ def train_scenario(scenario: str, total_timesteps: int = 200_000):
     # vectorized env for training (4 parallel envs = faster)
     train_env = make_vec_env(
         lambda: ManhattanEnv(scenario=scenario),
-        n_envs=64,
+        n_envs=22,
         vec_env_cls=SubprocVecEnv
     )
 
@@ -35,7 +37,7 @@ def train_scenario(scenario: str, total_timesteps: int = 200_000):
 
     # stop early if agent hits a good reward threshold
     stop_callback = StopTrainingOnRewardThreshold(
-        reward_threshold=10000.0,
+        reward_threshold=100000.0,
         verbose=1
     )
 
@@ -56,12 +58,12 @@ def train_scenario(scenario: str, total_timesteps: int = 200_000):
         policy="MlpPolicy",
         env=train_env,
         learning_rate=3e-4,
-        n_steps=4096,
-        batch_size=1024,
+        n_steps=2048,
+        batch_size=16384,
         n_epochs=10,
         gamma=0.99,
         ent_coef=0.01, # explore more
-        policy_kwargs=dict(net_arch=[512, 512]),
+        policy_kwargs=dict(net_arch=[256, 256]),
         verbose=1,
         tensorboard_log=f"logs/tensorboard/{config_tag}/",
         device="cuda"
