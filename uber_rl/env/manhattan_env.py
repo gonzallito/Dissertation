@@ -75,31 +75,20 @@ class ManhattanEnv(gym.Env):
         self.traffic_grid:  np.ndarray       = None
         self.current_step:  int              = 0
 
-    # In __init__:
     def _get_obs_size(self):
-        # 2 (uber) + Num Passengers * 7 + Num Parcels * 7
-        # We REMOVED the + (self.grid_size * self.grid_size)
         base = 2 
         pass_size = self.num_passengers * 7
         parc_size = self.num_parcels * 7
-        return base + pass_size + parc_size
+        return base + pass_size + parc_size  # Returns exactly 30
     
     def _generate_traffic(self):
-        """
-        Generates a 20x20 city grid.
-        1 = Clear road, 2 = Moderate traffic (Cross Streets), 3 = Heavy traffic (Main Avenues)
-        """
         traffic = np.ones((self.grid_size, self.grid_size), dtype=np.float32)
-        
-        # Create Vertical "Main Avenues" (Heavy Traffic) every 5 blocks
+        # Vertical Avenues
         for col in [4, 9, 14, 19]:
             traffic[:, col] = 3.0
-            
-        # Create Horizontal "Cross Streets" (Moderate Traffic) every 5 blocks
+        # Horizontal Streets
         for row in [4, 9, 14, 19]:
-            # Use np.maximum so we don't overwrite the heavy traffic intersections
             traffic[row, :] = np.maximum(traffic[row, :], 2.0)
-            
         return traffic
     
     def _attempt_spawn(self):
@@ -159,23 +148,18 @@ class ManhattanEnv(gym.Env):
 
     def _get_obs(self):
         obs = []
-        # 1. Uber pos (2)
         obs.extend(self.uber_pos)
         
-        # 2. Passengers (7 each)
         for p in self.passengers:
             obs.extend(p.origin if p.origin is not None else [-1, -1])
             obs.extend(p.destination if p.destination is not None else [-1, -1])
             obs.extend([float(p.is_active), float(p.onboard), float(p.delivered)])
             
-        # 3. Parcels (7 each)
         for par in self.parcels:
             obs.extend(par.origin if par.origin is not None else [-1, -1])
             obs.extend(par.destination if par.destination is not None else [-1, -1])
             obs.extend([float(par.is_active), float(par.onboard), float(par.delivered)])
             
-        # REMOVED: obs.extend(self.traffic_grid.flatten())
-        
         return np.array(obs, dtype=np.float32)
     
     def step(self, action: int):

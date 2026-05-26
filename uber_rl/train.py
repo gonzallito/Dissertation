@@ -42,12 +42,11 @@ def train_scenario(scenario: str, total_timesteps: int = 300_000_000):
     )
 
     
-    # evaluate every 5000 steps, save best model
     eval_callback = EvalCallback(
         eval_env,
         best_model_save_path=f"models/{scenario}/{config_tag}/",
         log_path=f"logs/{scenario}/",
-        eval_freq=5_000,
+        eval_freq=50_000, # Stops exactly often enough
         n_eval_episodes=20,
         callback_on_new_best=stop_callback,
         verbose=1
@@ -59,11 +58,11 @@ def train_scenario(scenario: str, total_timesteps: int = 300_000_000):
         env=train_env,
         learning_rate=3e-4,
         n_steps=2048,
-        batch_size=16384,
+        batch_size=11264,
         n_epochs=10,
-        gamma=0.99,
-        ent_coef=0.01, # explore more
-        policy_kwargs=dict(net_arch=[256, 256]),
+        gamma=0.999,
+        ent_coef=0.01, 
+        policy_kwargs=dict(net_arch=[256, 256]), # The leaner 256 brain
         verbose=1,
         tensorboard_log=f"logs/tensorboard/{config_tag}/",
         device="cuda"
@@ -126,7 +125,7 @@ if __name__ == "__main__":
 
     # train all scenarios
     for scenario in scenarios:
-        train_scenario(scenario, total_timesteps=500_000_000)
+        train_scenario(scenario, total_timesteps=300_000_000)
 
     print("\n" + "="*50)
     print("All training complete.")
