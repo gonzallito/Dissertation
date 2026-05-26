@@ -86,20 +86,26 @@ class ManhattanEnv(gym.Env):
     
     def _generate_traffic(self):
         """
-        Generates a 20x20 city grid.
+        Generates a city traffic grid that scales with self.grid_size.
         1 = Clear road, 2 = Moderate traffic (Cross Streets), 3 = Heavy traffic (Main Avenues)
+
+        Avenues / cross streets are placed every 5 cells starting at index 4,
+        so the same template applies to 10x10, 20x20, etc.
         """
         traffic = np.ones((self.grid_size, self.grid_size), dtype=np.float32)
-        
-        # Create Vertical "Main Avenues" (Heavy Traffic) every 5 blocks
-        for col in [4, 9, 14, 19]:
+
+        # Indices: [4, 9, 14, 19, ...] capped to fit the grid
+        avenue_idx = list(range(4, self.grid_size, 5))
+
+        # Create Vertical "Main Avenues" (Heavy Traffic)
+        for col in avenue_idx:
             traffic[:, col] = 3.0
-            
-        # Create Horizontal "Cross Streets" (Moderate Traffic) every 5 blocks
-        for row in [4, 9, 14, 19]:
+
+        # Create Horizontal "Cross Streets" (Moderate Traffic)
+        for row in avenue_idx:
             # Use np.maximum so we don't overwrite the heavy traffic intersections
             traffic[row, :] = np.maximum(traffic[row, :], 2.0)
-            
+
         return traffic
     
     def _attempt_spawn(self):
@@ -122,6 +128,7 @@ class ManhattanEnv(gym.Env):
                     p.delivered = False
                     p.spawn_tick = self.current_step
                     p.wait_time = 0
+                    self.total_passengers_spawned += 1
 
         # Try to spawn parcels
         for parcel in self.parcels:
@@ -134,6 +141,7 @@ class ManhattanEnv(gym.Env):
                     parcel.delivered = False
                     parcel.spawn_tick = self.current_step
                     parcel.wait_time = 0
+                    self.total_parcels_spawned += 1
 
     def reset(self, seed=None, options=None):
         super().reset(seed=seed)
@@ -151,7 +159,13 @@ class ManhattanEnv(gym.Env):
         # Initialize the traffic grid and clock
         self.traffic_grid = self._generate_traffic()
         self.current_step = 0
-        
+
+        # --- Demand counters (used for true delivery rates in metrics) ---
+        # These count every entity that ever appeared during the shift,
+        # regardless of whether it was eventually delivered or not.
+        self.total_passengers_spawned = 0
+        self.total_parcels_spawned = 0
+
         # Roll the dice to see if anyone is waiting right at the start of the episode
         self._attempt_spawn()
 

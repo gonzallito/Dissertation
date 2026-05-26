@@ -34,11 +34,22 @@ def compute_domain_metrics(env, episode_histories: list) -> dict:
     """
     n = len(episode_histories)
 
-    # --- delivery rates ---
-    pass_rates = [h["passengers_delivered"] / max(config.NUM_PASSENGERS, 1)
-                  for h in episode_histories]
-    parc_rates = [h["parcels_delivered"] / max(config.NUM_PARCELS, 1)
-                  for h in episode_histories]
+    # --- delivery rates (delivered / spawned, computed per-episode then averaged) ---
+    # We only include episodes where at least one entity of that type spawned;
+    # otherwise the rate is undefined (0/0). This is statistically cleaner than
+    # forcing a 0 or 1 into the average.
+    pass_rates = [h["passengers_delivered"] / h["passengers_spawned"]
+                  for h in episode_histories
+                  if h.get("passengers_spawned", 0) > 0]
+    parc_rates = [h["parcels_delivered"] / h["parcels_spawned"]
+                  for h in episode_histories
+                  if h.get("parcels_spawned", 0) > 0]
+
+    # --- throughput per shift (absolute counts, useful alongside the rate) ---
+    pass_throughput = [h["passengers_delivered"] for h in episode_histories]
+    parc_throughput = [h["parcels_delivered"]    for h in episode_histories]
+    pass_demand     = [h.get("passengers_spawned", 0) for h in episode_histories]
+    parc_demand     = [h.get("parcels_spawned", 0)    for h in episode_histories]
 
     # --- episode length ---
     ep_lengths = [h["steps"] for h in episode_histories]
@@ -59,7 +70,7 @@ def compute_domain_metrics(env, episode_histories: list) -> dict:
         pass_detours.extend(h["passenger_detour_factors"])
         parc_detours.extend(h["parcel_detour_factors"])
 
-    # --- missed deliveries ---
+    # --- missed deliveries (proper rate now: 1 - delivery_rate, bounded in [0,1]) ---
     missed_pass = [1.0 - r for r in pass_rates]
     missed_parc = [1.0 - r for r in parc_rates]
 
@@ -67,11 +78,24 @@ def compute_domain_metrics(env, episode_histories: list) -> dict:
     def safe_std(lst):  return float(np.std(lst))  if lst else 0.0
 
     return {
-        # delivery
+        # delivery rate (delivered / spawned, episodes with zero demand excluded)
         "delivery_rate_passengers":      safe_mean(pass_rates),
         "delivery_rate_parcels":         safe_mean(parc_rates),
         "delivery_rate_combined":        safe_mean([np.mean([p, par])
                                          for p, par in zip(pass_rates, parc_rates)]),
+        "n_episodes_with_passenger_demand": len(pass_rates),
+        "n_episodes_with_parcel_demand":    len(parc_rates),
+
+        # throughput (absolute counts per shift)
+        "mean_passengers_delivered_per_shift": safe_mean(pass_throughput),
+        "std_passengers_delivered_per_shift":  safe_std(pass_throughput),
+        "mean_parcels_delivered_per_shift":    safe_mean(parc_throughput),
+        "std_parcels_delivered_per_shift":     safe_std(parc_throughput),
+
+        # demand intensity (sanity check on spawn calibration)
+        "mean_passengers_spawned_per_shift":   safe_mean(pass_demand),
+        "mean_parcels_spawned_per_shift":      safe_mean(parc_demand),
+
         # episode length
         "mean_episode_length":           safe_mean(ep_lengths),
         "std_episode_length":            safe_std(ep_lengths),
@@ -88,7 +112,7 @@ def compute_domain_metrics(env, episode_histories: list) -> dict:
         "mean_parcel_detour_factor":     safe_mean(parc_detours),
         "std_parcel_detour_factor":      safe_std(parc_detours),
         "mean_parcel_detour_pct":    (safe_mean(parc_detours) - 1.0) * 100 if parc_detours else None,
-        # missed
+        # missed (now bounded in [0,1])
         "mean_missed_passengers":        safe_mean(missed_pass),
         "mean_missed_parcels":           safe_mean(missed_parc),
     }
@@ -253,30 +277,40 @@ def print_metrics(domain: dict, algorithm: dict, random_baseline: dict,
 
     print("\n  DOMAIN METRICS")
     print("-"*55)
-    print(f"  Delivery rate — passengers: "
-          f"{domain['delivery_rate_passengers']*100:.1f}%")
-    print(f"  Delivery rate — parcels:    "
-          f"{domain['delivery_rate_parcels']*100:.1f}%")
-    print(f"  Delivery rate — combined:   "
+    print(f"  Demand per shift -- passengers spawned:  "
+          f"{domain.get('mean_passengers_spawned_per_shift', 0):.2f}")
+    print(f"  Demand per shift -- parcels spawned:     "
+          f"{domain.get('mean_parcels_spawned_per_shift', 0):.2f}")
+    print(f"  Throughput -- passengers delivered:      "
+          f"{domain.get('mean_passengers_delivered_per_shift', 0):.2f}")
+    print(f"  Throughput -- parcels delivered:         "
+          f"{domain.get('mean_parcels_delivered_per_shift', 0):.2f}")
+    print(f"  Delivery rate -- passengers (served/demand): "
+          f"{domain['delivery_rate_passengers']*100:.1f}%  "
+          f"(n={domain.get('n_episodes_with_passenger_demand', 0)} eps with demand)")
+    print(f"  Delivery rate -- parcels (served/demand):    "
+          f"{domain['delivery_rate_parcels']*100:.1f}%  "
+          f"(n={domain.get('n_episodes_with_parcel_demand', 0)} eps with demand)")
+    print(f"  Delivery rate -- combined:               "
           f"{domain['delivery_rate_combined']*100:.1f}%")
-    print(f"  Mean episode length:        "
+    print(f"  Mean episode length:                     "
           f"{domain['mean_episode_length']:.1f} +/- "
           f"{domain['std_episode_length']:.1f} steps")
-    print(f"  Empty driving ratio:        "
+    print(f"  Empty driving ratio:                     "
           f"{domain['mean_empty_driving_ratio']*100:.1f}%")
-    print(f"  Passenger wait time:        "
+    print(f"  Passenger wait time:                     "
           f"{domain['mean_passenger_wait_steps']:.1f} steps")
     pass_pct = domain['mean_passenger_detour_pct']
     parc_pct = domain['mean_parcel_detour_pct'] 
-    print(f"  Passenger detour factor:    "
+    print(f"  Passenger detour factor:                 "
             f"{domain['mean_passenger_detour_factor']:.3f} "
             f"({'N/A' if pass_pct is None else f'{pass_pct:.1f}% extra'})")
-    print(f"  Parcel detour factor:       "
+    print(f"  Parcel detour factor:                    "
           f"{domain['mean_parcel_detour_factor']:.3f} "
           f"({'N/A' if parc_pct is None else f'{parc_pct:.1f}% extra'})")
-    print(f"  Missed passengers:          "
+    print(f"  Missed passengers:                       "
           f"{domain['mean_missed_passengers']*100:.1f}%")
-    print(f"  Missed parcels:             "
+    print(f"  Missed parcels:                          "
           f"{domain['mean_missed_parcels']*100:.1f}%")
 
     if algorithm:
