@@ -1,0 +1,28 @@
+All combinations sorted by mean reward (descending)
+
+p_empty p_parc p_pass | metrics ...
+----------------------------------------------------------------------------------------------------
+-0.40 -0.25 -0.05 | R=49.92+-1.02 PaxDR= 97.5% ParDR= 96.7% Emp= 24.4% PassDet= 225.0% ParDet=  54.5% [Passenger-shielding]
+-0.45 -0.25 -0.05 | R=47.56+-1.74 PaxDR= 95.5% ParDR= 93.9% Emp= 23.9% PassDet= 224.3% ParDet=  62.2% [Passenger-shielding]
+-0.45 -0.20 -0.05 | R=47.38+-2.07 PaxDR= 94.7% ParDR= 93.2% Emp= 22.6% PassDet= 221.1% ParDet=  76.8% [Passenger-shielding]
+-0.35 -0.25 -0.05 | R=47.09+-3.14 PaxDR= 95.2% ParDR= 93.9% Emp= 25.6% PassDet= 191.1% ParDet=  55.6% [Passenger-shielding]
+-0.40 -0.20 -0.05 | R=46.11+-1.88 PaxDR= 94.0% ParDR= 91.4% Emp= 23.5% PassDet= 203.9% ParDet=  80.7% [Passenger-shielding]
+-0.45 -0.15 -0.05 | R=44.94+-1.66 PaxDR= 94.9% ParDR= 92.7% Emp= 23.7% PassDet=  51.9% ParDet= 250.4% [Parcel-hoarding]
+-0.45 -0.20 -0.15 | R=44.79+-0.91 PaxDR= 96.2% ParDR= 93.9% Emp= 29.4% PassDet=   0.2% ParDet= 209.3% [Parcel-hoarding]
+-0.45 -0.25 -0.10 | R=44.55+-3.82 PaxDR= 94.5% ParDR= 91.4% Emp= 29.5% PassDet= 122.3% ParDet=  85.2% [Passenger-shielding]
+-0.35 -0.25 -0.15 | R=44.35+-1.26 PaxDR= 96.8% ParDR= 95.7% Emp= 41.2% PassDet=   0.2% ParDet=  71.3% [Balanced co-modal]
+-0.35 -0.15 -0.05 | R=44.33+-0.41 PaxDR= 96.2% ParDR= 94.1% Emp= 34.1% PassDet=   0.1% ParDet= 155.4% [Parcel-hoarding]
+-0.40 -0.15 -0.10 | R=44.15+-1.78 PaxDR= 95.7% ParDR= 93.3% Emp= 29.6% PassDet=   0.1% ParDet= 207.6% [Parcel-hoarding]
+-0.40 -0.25 -0.15 | R=44.10+-1.11 PaxDR= 96.5% ParDR= 95.1% Emp= 40.9% PassDet=   0.2% ParDet=  72.3% [Balanced co-modal]
+-0.35 -0.15 -0.10 | R=44.04+-0.55 PaxDR= 96.1% ParDR= 93.7% Emp= 32.3% PassDet=   0.2% ParDet= 172.3% [Parcel-hoarding]
+-0.45 -0.20 -0.10 | R=43.91+-2.43 PaxDR= 96.0% ParDR= 93.1% Emp= 29.5% PassDet=   0.3% ParDet= 213.1% [Parcel-hoarding]
+-0.35 -0.25 -0.10 | R=43.67+-1.85 PaxDR= 96.5% ParDR= 94.6% Emp= 40.7% PassDet=   0.3% ParDet=  77.3% [Balanced co-modal]
+-0.40 -0.15 -0.05 | R=43.26+-1.05 PaxDR= 94.4% ParDR= 92.5% Emp= 28.5% PassDet=   0.4% ParDet= 217.4% [Parcel-hoarding]
+-0.35 -0.20 -0.15 | R=43.12+-1.04 PaxDR= 96.2% ParDR= 94.0% Emp= 39.9% PassDet=   0.3% ParDet=  89.9% [Balanced co-modal]
+-0.45 -0.25 -0.15 | R=43.04+-0.68 PaxDR= 95.8% ParDR= 92.8% Emp= 36.9% PassDet=   0.3% ParDet= 114.3% [Parcel-hoarding]
+-0.35 -0.20 -0.05 | R=42.92+-2.22 PaxDR= 95.6% ParDR= 92.5% Emp= 39.4% PassDet=   2.8% ParDet=  79.6% [Balanced co-modal]
+-0.40 -0.25 -0.10 | R=42.85+-2.04 PaxDR= 95.5% ParDR= 93.4% Emp= 39.0% PassDet=   0.3% ParDet=  97.8% [Balanced co-modal]
+-0.40 -0.20 -0.10 | R=42.35+-1.57 PaxDR= 95.4% ParDR= 92.1% Emp= 37.9% PassDet=   0.4% ParDet= 100.3% [Parcel-hoarding]
+-0.35 -0.20 -0.10 | R=41.84+-1.02 PaxDR= 95.5% ParDR= 92.7% Emp= 40.2% PassDet=   0.2% ParDet=  87.7% [Balanced co-modal]
+-0.40 -0.20 -0.15 | R=41.47+-1.84 PaxDR= 94.4% ParDR= 91.5% Emp= 34.5% PassDet=   0.3% ParDet= 137.2% [Parcel-hoarding]
+-0.45 -0.15 -0.10 | R=41.42+-4.78 PaxDR= 93.8% ParDR= 91.3% Emp= 29.0% PassDet=   0.4% ParDet= 222.8% [Parcel-hoarding]

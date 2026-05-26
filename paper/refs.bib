@@ -1,0 +1,166 @@
+% =============================================================
+% refs.bib — Reward Shaping for Urban Co-Modality
+% =============================================================
+% Compile with: bibtex paper && pdflatex paper twice
+% Or with biber if you switch to biblatex.
+% =============================================================
+
+% --- Urban / city logistics context ---------------------------
+
+@article{dablanc2007goods,
+  author  = {Dablanc, Laetitia},
+  title   = {Goods transport in large {European} cities:
+             Difficult to organize, difficult to modernize},
+  journal = {Transportation Research Part A: Policy and Practice},
+  volume  = {41},
+  number  = {3},
+  pages   = {280--285},
+  year    = {2007},
+  doi     = {10.1016/j.tra.2006.05.005}
+}
+
+@article{savelsbergh2016city,
+  author  = {Savelsbergh, Martin and Van Woensel, Tom},
+  title   = {50th Anniversary Invited Article---{C}ity Logistics:
+             Challenges and Opportunities},
+  journal = {Transportation Science},
+  volume  = {50},
+  number  = {2},
+  pages   = {579--590},
+  year    = {2016},
+  doi     = {10.1287/trsc.2016.0675}
+}
+
+% --- Co-modality / share-a-ride problem -----------------------
+
+@article{li2014share,
+  author  = {Li, Baoxiang and Krushinsky, Dmitry
+             and Reijers, Hajo A. and Van Woensel, Tom},
+  title   = {The Share-a-Ride Problem: People and parcels sharing taxis},
+  journal = {European Journal of Operational Research},
+  volume  = {238},
+  number  = {1},
+  pages   = {31--40},
+  year    = {2014},
+  doi     = {10.1016/j.ejor.2014.03.003}
+}
+
+@article{arslan2019crowdsourced,
+  author  = {Arslan, Alp M. and Agatz, Niels
+             and Kroon, Leo and Zuidwijk, Rob},
+  title   = {Crowdsourced Delivery---{A} Dynamic Pickup and Delivery Problem
+             with Ad Hoc Drivers},
+  journal = {Transportation Science},
+  volume  = {53},
+  number  = {1},
+  pages   = {222--235},
+  year    = {2019},
+  doi     = {10.1287/trsc.2017.0803}
+}
+
+@article{cordeau2007dialaride,
+  author  = {Cordeau, Jean-Fran\c{c}ois and Laporte, Gilbert},
+  title   = {The dial-a-ride problem: models and algorithms},
+  journal = {Annals of Operations Research},
+  volume  = {153},
+  number  = {1},
+  pages   = {29--46},
+  year    = {2007},
+  doi     = {10.1007/s10479-007-0170-8}
+}
+
+% --- Deep RL for routing / dispatching ------------------------
+
+@inproceedings{nazari2018rl,
+  author    = {Nazari, Mohammadreza and Oroojlooy, Afshin
+               and Snyder, Lawrence V. and Tak\'{a}\v{c}, Martin},
+  title     = {Reinforcement Learning for Solving the Vehicle Routing Problem},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2018}
+}
+
+@inproceedings{kool2018attention,
+  author    = {Kool, Wouter and van Hoof, Herke and Welling, Max},
+  title     = {Attention, Learn to Solve Routing Problems!},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2019}
+}
+
+@inproceedings{lin2018efficient,
+  author    = {Lin, Kaixiang and Zhao, Renyu and Xu, Zhe and Zhou, Jiayu},
+  title     = {Efficient Large-Scale Fleet Management via Multi-Agent Deep
+               Reinforcement Learning},
+  booktitle = {Proceedings of the 24th ACM SIGKDD International Conference on
+               Knowledge Discovery \& Data Mining (KDD)},
+  pages     = {1774--1783},
+  year      = {2018},
+  doi       = {10.1145/3219819.3219993}
+}
+
+% --- PPO and reward shaping / hacking -------------------------
+
+@article{schulman2017proximal,
+  author  = {Schulman, John and Wolski, Filip and Dhariwal, Prafulla
+             and Radford, Alec and Klimov, Oleg},
+  title   = {Proximal Policy Optimization Algorithms},
+  journal = {arXiv preprint arXiv:1707.06347},
+  year    = {2017}
+}
+
+@inproceedings{ng1999policy,
+  author    = {Ng, Andrew Y. and Harada, Daishi and Russell, Stuart},
+  title     = {Policy Invariance Under Reward Transformations:
+               Theory and Application to Reward Shaping},
+  booktitle = {Proceedings of the 16th International Conference on
+               Machine Learning (ICML)},
+  pages     = {278--287},
+  year      = {1999}
+}
+
+@misc{krakovna2020specification,
+  author       = {Krakovna, Victoria and Uesato, Jonathan
+                  and Mikulik, Vladimir and Rahtz, Matthew
+                  and Everitt, Tom and Kumar, Ramana
+                  and Kenton, Zac and Leike, Jan and Legg, Shane},
+  title        = {Specification gaming: the flip side of {AI} ingenuity},
+  howpublished = {DeepMind Blog},
+  year         = {2020},
+  note         = {\url{https://deepmind.google/blog/specification-gaming-the-flip-side-of-ai-ingenuity/}}
+}
+
+@inproceedings{skalse2022reward,
+  author    = {Skalse, Joar and Howe, Nikolaus
+               and Krasheninnikov, Dmitrii and Krueger, David},
+  title     = {Defining and Characterizing Reward Hacking},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2022},
+  note      = {arXiv:2209.13085}
+}
+
+% --- Implementation: PPO library and environment API ----------
+
+@article{raffin2021stable,
+  author  = {Raffin, Antonin and Hill, Ashley and Gleave, Adam
+             and Kanervisto, Anssi and Ernestus, Maximilian
+             and Dormann, Noah},
+  title   = {Stable-Baselines3: Reliable Reinforcement Learning Implementations},
+  journal = {Journal of Machine Learning Research},
+  volume  = {22},
+  number  = {268},
+  pages   = {1--8},
+  year    = {2021}
+}
+
+@article{towers2024gymnasium,
+  author  = {Towers, Mark and Kwiatkowski, Ariel
+             and Terry, Jordan and Balis, John U.
+             and De Cola, Gianluca and Deleu, Tristan
+             and Goul\~{a}o, Manuel and Kallinteris, Andreas
+             and Krimmel, Markus and KG, Arjun
+             and Perez-Vicente, Rodrigo and Pierr\'{e}, Andrea
+             and Schulhoff, Sander and Tai, Jun Jet
+             and Tan, Hannah and Younis, Omar G.},
+  title   = {Gymnasium: A Standard Interface for Reinforcement Learning Environments},
+  journal = {arXiv preprint arXiv:2407.17032},
+  year    = {2024}
+}
