@@ -96,6 +96,8 @@ def run_episode_detailed(env, model=None, seed=None) -> dict:
         "empty_steps":              empty_ticks,      # We pass total empty ticks here
         "passengers_delivered":     len(completed_pass_waits),
         "parcels_delivered":        len(completed_parc_waits),
+        "passengers_spawned":       env.total_passengers_spawned,
+        "parcels_spawned":          env.total_parcels_spawned,
         "passenger_wait_steps":     completed_pass_waits,
         "passenger_detour_factors": pass_detours,
         "parcel_detour_factors":    parc_detours,
