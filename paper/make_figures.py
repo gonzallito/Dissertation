@@ -299,10 +299,10 @@ def fig_detour_signature():
             plotted.add(reg)
         ax.scatter(pd_, ld_, **kwargs)
 
-    ax.axhline(100, color="gray", linewidth=0.5, linestyle="--")
-    ax.axvline(100, color="gray", linewidth=0.5, linestyle="--")
-    ax.text(101, ax.get_ylim()[1] * 0.95, "100\\% detour",
-            fontsize=6, color="gray", va="top")
+    # ax.axhline(100, color="gray", linewidth=0.5, linestyle="--")
+    # ax.axvline(100, color="gray", linewidth=0.5, linestyle="--")
+    # ax.text(101, ax.get_ylim()[1] * 0.95, "100\\% detour",
+    #         fontsize=6, color="gray", va="top")
 
     ax.set_xlabel("Passenger detour (%)")
     ax.set_ylabel("Parcel detour (%)")
