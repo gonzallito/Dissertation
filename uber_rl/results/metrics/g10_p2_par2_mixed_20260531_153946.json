@@ -1,0 +1,67 @@
+{
+  "run_tag": "g10_p2_par2_mixed_20260531_153946",
+  "scenario": "mixed",
+  "timestamp": "2026-05-31T15:39:46.908778",
+  "config": {
+    "grid_size": 10,
+    "num_passengers": 2,
+    "num_parcels": 2,
+    "max_steps": 300,
+    "reward_step_empty": -0.4,
+    "reward_step_parcel_only": -0.2,
+    "reward_step_passenger": -0.1,
+    "reward_passenger_delivered": 20,
+    "reward_parcel_delivered": 15,
+    "reward_passenger_pickup": 0
+  },
+  "eval_summary": {
+    "mean_reward": 140.94300000000004,
+    "std_reward": 61.89161050578678,
+    "mean_ep_length": 300.26,
+    "n_episodes": 100
+  },
+  "random_baseline": {
+    "mean_reward": -69.43400000000008,
+    "std_reward": 28.916272996359695
+  },
+  "domain_metrics": {
+    "delivery_rate_passengers": 0.8501089466089463,
+    "delivery_rate_parcels": 0.6474920912420913,
+    "delivery_rate_combined": 0.7488005189255189,
+    "n_episodes_with_passenger_demand": 100,
+    "n_episodes_with_parcel_demand": 100,
+    "mean_passengers_delivered_per_shift": 5.95,
+    "std_passengers_delivered_per_shift": 2.146508793366568,
+    "mean_parcels_delivered_per_shift": 5.33,
+    "std_parcels_delivered_per_shift": 2.231837807727076,
+    "mean_passengers_spawned_per_shift": 6.78,
+    "mean_parcels_spawned_per_shift": 7.82,
+    "mean_episode_length": 300.26,
+    "std_episode_length": 0.5219195340279955,
+    "mean_empty_driving_ratio": 0.30692512522643434,
+    "std_empty_driving_ratio": 0.18169053902974314,
+    "mean_passenger_wait_steps": 11.23361344537815,
+    "std_passenger_wait_steps": 9.605541794271675,
+    "mean_passenger_detour_factor": 1.4889464476315688,
+    "std_passenger_detour_factor": 0.4668098457483775,
+    "mean_passenger_detour_pct": 48.89464476315688,
+    "mean_parcel_detour_factor": 4.171328679138247,
+    "std_parcel_detour_factor": 8.200131918428124,
+    "mean_parcel_detour_pct": 317.13286791382467,
+    "mean_missed_passengers": 0.14989105339105335,
+    "mean_missed_parcels": 0.3525079087579089
+  },
+  "algorithm_metrics": {
+    "total_timesteps": 50069504,
+    "final_mean_reward_tb": 146.5469970703125,
+    "initial_mean_reward_tb": -64.93399810791016,
+    "final_ep_length_tb": 214.55999755859375,
+    "final_entropy": -0.46812885999679565,
+    "final_explained_variance": 0.7242331504821777,
+    "final_approx_kl": 0.009365793317556381,
+    "final_loss": 14.541365623474121,
+    "steps_to_convergence": 45613056,
+    "area_under_reward_curve": 3985787733.0625,
+    "log_dir_used": "logs/tensorboard/g10_p2_par2/mixed_43"
+  }
+}
