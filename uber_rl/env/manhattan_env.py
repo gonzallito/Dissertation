@@ -77,10 +77,11 @@ class ManhattanEnv(gym.Env):
 
     def _get_obs_size(self) -> int:
         # uber position: 2
-        # per passenger: origin(2) + dest(2) + is_active(1) + onboard(1) + delivered(1) = 7
-        # per parcel:    origin(2) + dest(2) + is_active(1) + onboard(1) + delivered(1) = 7
+        # per passenger: origin(2) + dest(2) + is_active(1) + onboard(1) + delivered(1) [+ wait_urgency(1) if USE_PATIENCE]
+        # per parcel:    origin(2) + dest(2) + is_active(1) + onboard(1) + delivered(1) [+ carry_urgency(1) if USE_PATIENCE]
         # traffic grid:  grid_size * grid_size (flattened)
-        base_size = 2 + (self.num_passengers * 7) + (self.num_parcels * 7)
+        per_slot = 8 if config.USE_PATIENCE else 7
+        base_size = 2 + (self.num_passengers * per_slot) + (self.num_parcels * per_slot)
         traffic_size = self.grid_size * self.grid_size
         return base_size + traffic_size
     
@@ -166,6 +167,12 @@ class ManhattanEnv(gym.Env):
         self.total_passengers_spawned = 0
         self.total_parcels_spawned = 0
 
+        # --- Patience / deadline counters ---
+        # Always present so downstream code (evaluate.py, metrics.py) doesn't
+        # need to branch on USE_PATIENCE. They simply stay at 0 in baseline mode.
+        self.total_passengers_cancelled = 0
+        self.total_parcels_expired = 0
+
         # Roll the dice to see if anyone is waiting right at the start of the episode
         self._attempt_spawn()
 
@@ -177,29 +184,47 @@ class ManhattanEnv(gym.Env):
         # Uber position normalized
         obs.extend(self.uber_pos / (self.grid_size - 1))
 
+        # Per-slot dimensionality (8 if patience features active, else 7)
+        slot_dims = 8 if config.USE_PATIENCE else 7
+
         # Passenger states
         for p in self.passengers:
             if p.is_active:
                 obs.extend(p.origin / (self.grid_size - 1))
                 obs.extend(p.destination / (self.grid_size - 1))
-                obs.append(1.0) # is_active = True
+                obs.append(1.0)                 # is_active = True
                 obs.append(float(p.onboard))
                 obs.append(float(p.delivered))
+                if config.USE_PATIENCE:
+                    # Wait urgency: fraction of patience window already consumed.
+                    # 0.0 once onboard (timer freezes on pickup).
+                    if not p.onboard:
+                        obs.append(min(p.wait_time / config.PATIENCE_LIMIT_PASSENGER, 1.0))
+                    else:
+                        obs.append(0.0)
             else:
                 # Mask out inactive slots with zeros so the network ignores them
-                obs.extend([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+                obs.extend([0.0] * slot_dims)
 
         # Parcel states
         for parcel in self.parcels:
             if parcel.is_active:
                 obs.extend(parcel.origin / (self.grid_size - 1))
                 obs.extend(parcel.destination / (self.grid_size - 1))
-                obs.append(1.0) # is_active = True
+                obs.append(1.0)                 # is_active = True
                 obs.append(float(parcel.onboard))
                 obs.append(float(parcel.delivered))
+                if config.USE_PATIENCE:
+                    # Carry urgency: fraction of carry-time deadline already consumed.
+                    # 0.0 while waiting at locker (deadline starts on pickup).
+                    if parcel.onboard:
+                        carry_time = self.current_step - parcel.pickup_tick
+                        obs.append(min(carry_time / config.DEADLINE_PARCEL_CARRY, 1.0))
+                    else:
+                        obs.append(0.0)
             else:
                 # Mask out inactive slots
-                obs.extend([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+                obs.extend([0.0] * slot_dims)
 
         # Traffic states
         normalized_traffic = self.traffic_grid.flatten() / 3.0
@@ -281,6 +306,31 @@ class ManhattanEnv(gym.Env):
                     reward += config.REWARD_PARCEL_DELIVERED
                     # SLOT RECYCLING
                     parcel.is_active = False 
+
+        # ---------------------------------------------------------------
+        # 3b. Patience / Deadline expiry (only when USE_PATIENCE is True)
+        # ---------------------------------------------------------------
+        # Runs AFTER pickup/dropoff so an arrival in time still saves the request.
+        if config.USE_PATIENCE:
+            # Passenger patience: cancel any waiting passenger whose timer expired
+            if self.scenario != config.SCENARIO_PARCELS:
+                for p in self.passengers:
+                    if (p.is_active and not p.onboard
+                            and p.wait_time >= config.PATIENCE_LIMIT_PASSENGER):
+                        p.is_active = False
+                        self.total_passengers_cancelled += 1
+                        reward += config.REWARD_PASSENGER_CANCELLED
+
+            # Parcel carry deadline: expire any onboard parcel held too long
+            if self.scenario != config.SCENARIO_PEOPLE:
+                for parcel in self.parcels:
+                    if parcel.is_active and parcel.onboard:
+                        carry_time = self.current_step - parcel.pickup_tick
+                        if carry_time >= config.DEADLINE_PARCEL_CARRY:
+                            parcel.is_active = False
+                            parcel.onboard = False
+                            self.total_parcels_expired += 1
+                            reward += config.REWARD_PARCEL_EXPIRED
 
         # ---------------------------------------------------------------
         # 4. Multiplicative Step Penalty
