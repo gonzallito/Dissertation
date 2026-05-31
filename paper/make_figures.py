@@ -144,8 +144,8 @@ def fig_regime_grids():
     parc_vals  = sorted(set(r["params"]["reward_step_parcel_only"] for r in RESULTS))
 
     metrics = [
-        ("mean_passenger_detour_pct", "Passenger detour (\\%)"),
-        ("mean_parcel_detour_pct",    "Parcel detour (\\%)"),
+        ("mean_passenger_detour_pct", "Passenger detour (%)"),
+        ("mean_parcel_detour_pct",    "Parcel detour (%)"),
     ]
 
     for metric, title in metrics:
@@ -225,8 +225,8 @@ def fig_reward_behavior_decoupling():
     fig, axes = plt.subplots(1, 2, figsize=(7.2, 2.8), sharey=False)
 
     for ax, ydata, ylabel, rho in [
-        (axes[0], pass_d, "Passenger detour (\\%)", rho_pax),
-        (axes[1], parc_d, "Parcel detour (\\%)",    rho_par),
+        (axes[0], pass_d, "Passenger detour (%)", rho_pax),
+        (axes[1], parc_d, "Parcel detour (%)",    rho_par),
     ]:
         plotted = set()
         for r, y, reg in zip(rewards, ydata, regimes):
