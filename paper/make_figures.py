@@ -275,10 +275,25 @@ def fig_detour_signature():
 
     fig, ax = plt.subplots(figsize=(3.45, 2.9))
     plotted = set()
+    
+    # Normalize rewards between 0 and 1 to create a clean scaling factor
+    rew_min = rewards.min()
+    rew_max = rewards.max()
+    # Avoid division by zero if all rewards are identical
+    rew_range = (rew_max - rew_min) if rew_max != rew_min else 1.0
+
     for pd_, ld_, reg, rw in zip(pass_d, parc_d, regimes, rewards):
-        kwargs = dict(s=14 + (rw - rewards.min()) * 6,
+        # Calculate a normalized scale (0.0 to 1.0)
+        norm_rw = (rw - rew_min) / rew_range
+        
+        # Square the normalized reward to make size differences highly prominent
+        # Base size is 12, max size adds up to +80 area points
+        marker_size = 12 + (norm_rw ** 2) * 80
+
+        kwargs = dict(s=marker_size,
                       alpha=0.85, edgecolor="black", linewidth=0.4,
-                      color=REGIME_COLORS[reg], marker=REGIME_MARKERS[reg])
+                      color=REGIME_COLORS[reg], 
+                      marker=REGIME_MARKERS[reg])
         if reg not in plotted:
             kwargs["label"] = reg
             plotted.add(reg)
@@ -289,9 +304,8 @@ def fig_detour_signature():
     ax.text(101, ax.get_ylim()[1] * 0.95, "100\\% detour",
             fontsize=6, color="gray", va="top")
 
-    ax.set_xlabel("Passenger detour (\\%)")
-    ax.set_ylabel("Parcel detour (\\%)")
-    ax.set_title("Behavioral regime map (marker size $\\propto$ mean reward)")
+    ax.set_xlabel("Passenger detour (%)")
+    ax.set_ylabel("Parcel detour (%)")
     ax.grid(True, alpha=0.25, linewidth=0.5)
     ax.legend(loc="upper right", fontsize=6.5, frameon=True, framealpha=0.9)
 
