@@ -51,6 +51,18 @@ def compute_domain_metrics(env, episode_histories: list) -> dict:
     pass_demand     = [h.get("passengers_spawned", 0) for h in episode_histories]
     parc_demand     = [h.get("parcels_spawned", 0)    for h in episode_histories]
 
+    # --- cancellation / expiry counts (always present; 0 when USE_PATIENCE is False) ---
+    pass_cancelled = [h.get("passengers_cancelled", 0) for h in episode_histories]
+    parc_expired   = [h.get("parcels_expired", 0)      for h in episode_histories]
+
+    # Cancellation / expiry rates: of all that spawned, what fraction was lost?
+    pass_cancel_rates = [h.get("passengers_cancelled", 0) / h["passengers_spawned"]
+                         for h in episode_histories
+                         if h.get("passengers_spawned", 0) > 0]
+    parc_expire_rates = [h.get("parcels_expired", 0) / h["parcels_spawned"]
+                         for h in episode_histories
+                         if h.get("parcels_spawned", 0) > 0]
+
     # --- episode length ---
     ep_lengths = [h["steps"] for h in episode_histories]
 
@@ -95,6 +107,12 @@ def compute_domain_metrics(env, episode_histories: list) -> dict:
         # demand intensity (sanity check on spawn calibration)
         "mean_passengers_spawned_per_shift":   safe_mean(pass_demand),
         "mean_parcels_spawned_per_shift":      safe_mean(parc_demand),
+
+        # patience / deadline outcomes (always reported; zero when patience is off)
+        "mean_passengers_cancelled_per_shift": safe_mean(pass_cancelled),
+        "mean_parcels_expired_per_shift":      safe_mean(parc_expired),
+        "passenger_cancellation_rate":         safe_mean(pass_cancel_rates),
+        "parcel_expiry_rate":                  safe_mean(parc_expire_rates),
 
         # episode length
         "mean_episode_length":           safe_mean(ep_lengths),
@@ -237,6 +255,11 @@ def save_metrics(run_tag: str, scenario: str,
             "reward_passenger_delivered": config.REWARD_PASSENGER_DELIVERED,
             "reward_parcel_delivered":    config.REWARD_PARCEL_DELIVERED,
             "reward_passenger_pickup":    config.REWARD_PASSENGER_PICKUP,
+            "use_patience":               config.USE_PATIENCE,
+            "patience_limit_passenger":   config.PATIENCE_LIMIT_PASSENGER,
+            "deadline_parcel_carry":      config.DEADLINE_PARCEL_CARRY,
+            "reward_passenger_cancelled": config.REWARD_PASSENGER_CANCELLED,
+            "reward_parcel_expired":      config.REWARD_PARCEL_EXPIRED,
         },
 
         # evaluation summary
@@ -312,6 +335,20 @@ def print_metrics(domain: dict, algorithm: dict, random_baseline: dict,
           f"{domain['mean_missed_passengers']*100:.1f}%")
     print(f"  Missed parcels:                          "
           f"{domain['mean_missed_parcels']*100:.1f}%")
+
+    # Patience / deadline metrics — only show if anything actually expired
+    pass_cancelled = domain.get('mean_passengers_cancelled_per_shift', 0)
+    parc_expired   = domain.get('mean_parcels_expired_per_shift', 0)
+    if pass_cancelled > 0 or parc_expired > 0:
+        print(f"  ---")
+        print(f"  Passengers cancelled per shift:          "
+              f"{pass_cancelled:.2f}")
+        print(f"  Passenger cancellation rate:             "
+              f"{domain.get('passenger_cancellation_rate', 0)*100:.1f}%")
+        print(f"  Parcels expired per shift:               "
+              f"{parc_expired:.2f}")
+        print(f"  Parcel expiry rate:                      "
+              f"{domain.get('parcel_expiry_rate', 0)*100:.1f}%")
 
     if algorithm:
         print("\n  ALGORITHM METRICS")
