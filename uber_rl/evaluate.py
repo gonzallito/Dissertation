@@ -98,6 +98,8 @@ def run_episode_detailed(env, model=None, seed=None) -> dict:
         "parcels_delivered":        len(completed_parc_waits),
         "passengers_spawned":       env.total_passengers_spawned,
         "parcels_spawned":          env.total_parcels_spawned,
+        "passengers_cancelled":     env.total_passengers_cancelled,
+        "parcels_expired":          env.total_parcels_expired,
         "passenger_wait_steps":     completed_pass_waits,
         "passenger_detour_factors": pass_detours,
         "parcel_detour_factors":    parc_detours,
