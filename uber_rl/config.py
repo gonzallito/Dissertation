@@ -32,12 +32,16 @@ SPAWN_PROB_PARCEL = 0.10
 # Patience / Deadline mechanics
 # ---------------------------------------------------------------------------
 # Master toggle. When False the env behaves identically to the baseline
-# (no expiry, no urgency observation). When True, two new mechanics are active:
-#   1. Passenger patience (wait time):    cancel if not picked up within PATIENCE_LIMIT_PASSENGER ticks
-#   2. Parcel carry-time deadline:        expire if not delivered within DEADLINE_PARCEL_CARRY ticks of pickup
-USE_PATIENCE = False
+# (no expiry, no urgency observation). When True, three mechanics are active:
+#   1. Passenger patience (wait time):  cancel if not picked up within PATIENCE_LIMIT_PASSENGER ticks
+#   2. Parcel locker patience:          expire at locker if not collected within PATIENCE_LIMIT_PARCEL ticks
+#   3. Parcel carry-time deadline:      expire if not delivered within DEADLINE_PARCEL_CARRY ticks of pickup
+#                                       (set high — effectively no carry pressure once picked up)
+USE_PATIENCE = True
 
 PATIENCE_LIMIT_PASSENGER   = 30    # ticks; passenger cancels if not picked up by then
-DEADLINE_PARCEL_CARRY      = 40    # ticks of carry time; parcel expires if held longer
-REWARD_PASSENGER_CANCELLED = -10   # half of REWARD_PASSENGER_DELIVERED
-REWARD_PARCEL_EXPIRED      = -8    # ~half of REWARD_PARCEL_DELIVERED
+PATIENCE_LIMIT_PARCEL      = 50    # ticks at locker; parcel expires if not collected by then
+DEADLINE_PARCEL_CARRY      = 200   # effectively unlimited — no carry pressure once picked up
+
+REWARD_PASSENGER_CANCELLED = -10   # harsh — lost a high-value customer
+REWARD_PARCEL_EXPIRED      = -2    # mild — missed opportunity, slot recycles
