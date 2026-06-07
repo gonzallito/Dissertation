@@ -37,7 +37,9 @@ SPAWN_PROB_PARCEL = 0.10
 #   2. Parcel carry-time deadline:        expire if not delivered within DEADLINE_PARCEL_CARRY ticks of pickup
 USE_PATIENCE = True
 
-PATIENCE_LIMIT_PASSENGER   = 30    # ticks; passenger cancels if not picked up by then
-DEADLINE_PARCEL_CARRY      = 60    # ticks of carry time; parcel expires if held longer
-REWARD_PASSENGER_CANCELLED = -10   # half of REWARD_PASSENGER_DELIVERED
-REWARD_PARCEL_EXPIRED      = -8    # ~half of REWARD_PARCEL_DELIVERED
+PATIENCE_LIMIT_PASSENGER   = 30    # passenger cancels if not picked up
+PATIENCE_LIMIT_PARCEL      = 50    # parcel expires at locker if not collected
+DEADLINE_PARCEL_CARRY      = 200   # effectively no carry pressure once picked up
+
+REWARD_PASSENGER_CANCELLED = -10   # lost a customer
+REWARD_PARCEL_EXPIRED      = -2    # missed opportunity (whether at locker or carried too long)
