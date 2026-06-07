@@ -215,13 +215,13 @@ class ManhattanEnv(gym.Env):
                 obs.append(float(parcel.onboard))
                 obs.append(float(parcel.delivered))
                 if config.USE_PATIENCE:
-                    # Carry urgency: fraction of carry-time deadline already consumed.
-                    # 0.0 while waiting at locker (deadline starts on pickup).
+                    # Urgency signal: locker wait urgency while waiting, carry urgency while onboard.
+                    # This tells the agent how close the parcel is to expiring.
                     if parcel.onboard:
                         carry_time = self.current_step - parcel.pickup_tick
                         obs.append(min(carry_time / config.DEADLINE_PARCEL_CARRY, 1.0))
                     else:
-                        obs.append(0.0)
+                        obs.append(min(parcel.wait_time / config.PATIENCE_LIMIT_PARCEL, 1.0))
             else:
                 # Mask out inactive slots
                 obs.extend([0.0] * slot_dims)
@@ -320,6 +320,15 @@ class ManhattanEnv(gym.Env):
                         p.is_active = False
                         self.total_passengers_cancelled += 1
                         reward += config.REWARD_PASSENGER_CANCELLED
+
+            # Parcel locker patience: expire any parcel waiting too long at locker
+            if self.scenario != config.SCENARIO_PEOPLE:
+                for parcel in self.parcels:
+                    if (parcel.is_active and not parcel.onboard
+                            and parcel.wait_time >= config.PATIENCE_LIMIT_PARCEL):
+                        parcel.is_active = False
+                        self.total_parcels_expired += 1
+                        reward += config.REWARD_PARCEL_EXPIRED
 
             # Parcel carry deadline: expire any onboard parcel held too long
             if self.scenario != config.SCENARIO_PEOPLE:
