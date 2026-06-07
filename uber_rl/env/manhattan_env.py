@@ -56,8 +56,8 @@ class ManhattanEnv(gym.Env):
         self.num_passengers = config.NUM_PASSENGERS if scenario != config.SCENARIO_PARCELS else 0
         self.num_parcels    = config.NUM_PARCELS    if scenario != config.SCENARIO_PEOPLE  else 0
 
-        # action space: 0=up, 1=down, 2=left, 3=right
-        self.action_space = spaces.Discrete(4)
+        # action space: 0=up, 1=down, 2=left, 3=right, 4=stay
+        self.action_space = spaces.Discrete(5)
 
         # observation space
         obs_size = self._get_obs_size()
@@ -236,14 +236,17 @@ class ManhattanEnv(gym.Env):
         reward = 0.0
 
         # ---------------------------------------------------------------
-        # 1. Movement (0=up, 1=down, 2=left, 3=right)
+        # 1. Movement (0=up, 1=down, 2=left, 3=right, 4=stay)
         # ---------------------------------------------------------------
-        new_pos = self.uber_pos.copy()
-        if action == 0:   new_pos[0] = max(0, self.uber_pos[0] - 1)
-        elif action == 1: new_pos[0] = min(self.grid_size - 1, self.uber_pos[0] + 1)
-        elif action == 2: new_pos[1] = max(0, self.uber_pos[1] - 1)
-        elif action == 3: new_pos[1] = min(self.grid_size - 1, self.uber_pos[1] + 1)
-        self.uber_pos = new_pos
+        is_staying = (action == 4)
+
+        if not is_staying:
+            new_pos = self.uber_pos.copy()
+            if action == 0:   new_pos[0] = max(0, self.uber_pos[0] - 1)
+            elif action == 1: new_pos[0] = min(self.grid_size - 1, self.uber_pos[0] + 1)
+            elif action == 2: new_pos[1] = max(0, self.uber_pos[1] - 1)
+            elif action == 3: new_pos[1] = min(self.grid_size - 1, self.uber_pos[1] + 1)
+            self.uber_pos = new_pos
         
         uber_y = int(self.uber_pos[0])
         uber_x = int(self.uber_pos[1])
@@ -252,7 +255,11 @@ class ManhattanEnv(gym.Env):
         # ---------------------------------------------------------------
         # 2. Time (Tick) Calculation & Wait Time Tracking
         # ---------------------------------------------------------------
-        traffic_multiplier = int(self.traffic_grid[uber_y, uber_x])
+        # Staying = 1 tick (parked, no traffic). Moving = traffic_multiplier ticks.
+        if is_staying:
+            traffic_multiplier = 1
+        else:
+            traffic_multiplier = int(self.traffic_grid[uber_y, uber_x])
         self.current_step += traffic_multiplier
 
         # Actively increase the wait time for anyone waiting in the city
@@ -342,23 +349,27 @@ class ManhattanEnv(gym.Env):
                             reward += config.REWARD_PARCEL_EXPIRED
 
         # ---------------------------------------------------------------
-        # 4. Multiplicative Step Penalty
+        # 4. Step Penalty (stay = flat cheap cost; move = cargo-dependent × traffic)
         # ---------------------------------------------------------------
-        if self.scenario != config.SCENARIO_PARCELS:
-            passenger_onboard = any(p.onboard for p in self.passengers if p.is_active)
+        if is_staying:
+            # Staying is cheap regardless of cargo state — no movement, no fuel burn
+            reward += config.REWARD_STEP_STAY
         else:
-            passenger_onboard = False
+            if self.scenario != config.SCENARIO_PARCELS:
+                passenger_onboard = any(p.onboard for p in self.passengers if p.is_active)
+            else:
+                passenger_onboard = False
 
-        has_parcels = any(parcel.onboard for parcel in self.parcels if parcel.is_active)
+            has_parcels = any(parcel.onboard for parcel in self.parcels if parcel.is_active)
 
-        if passenger_onboard:
-            base_penalty = config.REWARD_STEP_PASSENGER
-        elif has_parcels:
-            base_penalty = config.REWARD_STEP_PARCEL_ONLY
-        else:
-            base_penalty = config.REWARD_STEP_EMPTY
+            if passenger_onboard:
+                base_penalty = config.REWARD_STEP_PASSENGER
+            elif has_parcels:
+                base_penalty = config.REWARD_STEP_PARCEL_ONLY
+            else:
+                base_penalty = config.REWARD_STEP_EMPTY
 
-        reward += (base_penalty * traffic_multiplier)
+            reward += (base_penalty * traffic_multiplier)
 
         # ---------------------------------------------------------------
         # 5. Spawning & Termination
@@ -449,7 +460,7 @@ if __name__ == "__main__":
         action = env.action_space.sample()
         obs, reward, terminated, truncated, _ = env.step(action)
         total_reward += reward
-        print(f"\nAction: {['up','down','left','right'][action]}  |  reward: {reward:.2f}  |  total: {total_reward:.2f}")
+        print(f"\nAction: {['up','down','left','right','stay'][action]}  |  reward: {reward:.2f}  |  total: {total_reward:.2f}")
         env.render()
         if terminated or truncated:
             print("\nEpisode finished!")

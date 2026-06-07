@@ -6,10 +6,11 @@ GRID_SIZE = 10
 NUM_PASSENGERS = 2
 NUM_PARCELS = 2
 
-# Step penalties
+# Step penalties (applied per tick when MOVING)
 REWARD_STEP_EMPTY = -0.40            # no one and nothing in the car
 REWARD_STEP_PARCEL_ONLY = -0.20      # carrying parcels but no passenger
 REWARD_STEP_PASSENGER = -0.10        # carrying a passenger (with or without parcels)
+REWARD_STEP_STAY = -0.05             # idling — cheap but not free (opportunity cost)
 
 # Delivery rewards
 REWARD_PASSENGER_DELIVERED = 20
