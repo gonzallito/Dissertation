@@ -44,4 +44,4 @@ PATIENCE_LIMIT_PARCEL      = 50    # ticks at locker; parcel expires if not coll
 DEADLINE_PARCEL_CARRY      = 200   # effectively unlimited — no carry pressure once picked up
 
 REWARD_PASSENGER_CANCELLED = -10   # harsh — lost a high-value customer
-REWARD_PARCEL_EXPIRED      = -2    # mild — missed opportunity, slot recycles
+REWARD_PARCEL_EXPIRED      = -5    # mild — missed opportunity, slot recycles
