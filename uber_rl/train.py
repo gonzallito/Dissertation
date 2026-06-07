@@ -124,7 +124,7 @@ if __name__ == "__main__":
 
     # train all scenarios
     for scenario in scenarios:
-        train_scenario(scenario, total_timesteps=500_000_000)
+        train_scenario(scenario, total_timesteps=50_000_000)
 
     print("\n" + "="*50)
     print("All training complete.")
