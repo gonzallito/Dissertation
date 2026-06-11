@@ -40,7 +40,7 @@ SPAWN_PROB_PARCEL = 0.10
 # picked up. This keeps parcel routing simple while adding realistic passenger urgency.
 USE_PATIENCE = True
 
-PATIENCE_LIMIT_PASSENGER   = 30    # ticks; passenger cancels if not picked up by then
+PATIENCE_LIMIT_PASSENGER   = 50    # ticks; passenger cancels if not picked up by then
 PATIENCE_LIMIT_PARCEL      = 0     # DISABLED — parcels wait at locker indefinitely
 DEADLINE_PARCEL_CARRY      = 80    # ticks of carry time; parcel expires if held longer
 
