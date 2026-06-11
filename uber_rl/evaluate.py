@@ -5,6 +5,7 @@ from env.manhattan_env import ManhattanEnv
 from baselines import GreedyAgent
 from metrics import (compute_domain_metrics, load_tb_metrics,
                      save_metrics, print_metrics, make_run_tag)
+from stats import run_full_report
 import config
 import os
 
@@ -389,13 +390,69 @@ def print_summary_table(all_results: dict, all_baselines: dict, all_greedy: dict
     print("="*65)
 
 # ---------------------------------------------------------------------------
+# System-level comparison: Mixed vs Dedicated Fleets
+# ---------------------------------------------------------------------------
+
+def print_fleet_comparison(all_results: dict, all_greedy: dict = None):
+    """
+    Compare a single mixed-policy vehicle vs dedicated single-purpose fleets.
+    
+    The claim: one mixed vehicle achieves comparable or better total system
+    throughput than running separate people-only and parcels-only policies.
+    """
+    if "mixed" not in all_results:
+        return
+    if "people" not in all_results or "parcels" not in all_results:
+        print("\n[!] Fleet comparison requires all 3 scenarios. Skipping.")
+        return
+    
+    mixed_h    = all_results["mixed"][0]
+    people_h   = all_results["people"][0]
+    parcels_h  = all_results["parcels"][0]
+    
+    # Mixed fleet metrics
+    mixed_pass = np.mean([h["passengers_delivered"] for h in mixed_h])
+    mixed_parc = np.mean([h["parcels_delivered"] for h in mixed_h])
+    mixed_empty = np.mean([h["empty_steps"] / max(h["steps"], 1) for h in mixed_h])
+    mixed_total = mixed_pass + mixed_parc
+    
+    # Dedicated fleet metrics (1 vehicle each)
+    ded_pass = np.mean([h["passengers_delivered"] for h in people_h])
+    ded_parc = np.mean([h["parcels_delivered"] for h in parcels_h])
+    ded_empty_people = np.mean([h["empty_steps"] / max(h["steps"], 1) for h in people_h])
+    ded_empty_parcels = np.mean([h["empty_steps"] / max(h["steps"], 1) for h in parcels_h])
+    ded_empty_avg = (ded_empty_people + ded_empty_parcels) / 2
+    ded_total = ded_pass + ded_parc
+    
+    print("\n" + "=" * 65)
+    print("  FLEET COMPARISON: Mixed (1 vehicle) vs Dedicated (1+1 vehicles)")
+    print("=" * 65)
+    print(f"\n  {'Metric':<35} {'Mixed (1 veh)':<15} {'Dedicated (2 veh)':<15}")
+    print(f"  {'-'*65}")
+    print(f"  {'Passengers delivered/shift':<35} {mixed_pass:<15.2f} {ded_pass:<15.2f}")
+    print(f"  {'Parcels delivered/shift':<35} {mixed_parc:<15.2f} {ded_parc:<15.2f}")
+    print(f"  {'Total deliveries/shift':<35} {mixed_total:<15.2f} {ded_total:<15.2f}")
+    print(f"  {'Empty driving ratio':<35} {mixed_empty*100:<14.1f}% {ded_empty_avg*100:<14.1f}%")
+    print(f"  {'Vehicles required':<35} {'1':<15} {'2':<15}")
+    
+    # Efficiency: deliveries per vehicle
+    print(f"\n  {'Deliveries per vehicle':<35} {mixed_total:<15.2f} {ded_total/2:<15.2f}")
+    
+    if mixed_total > ded_total / 2:
+        pct_better = ((mixed_total / (ded_total / 2)) - 1) * 100
+        print(f"\n  >>> Mixed policy is {pct_better:.1f}% more efficient per vehicle")
+    
+    print("=" * 65)
+
+
+# ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
 
 if __name__ == "__main__":
     scenarios = [
-        #config.SCENARIO_PEOPLE,
-        #config.SCENARIO_PARCELS,
+        config.SCENARIO_PEOPLE,
+        config.SCENARIO_PARCELS,
         config.SCENARIO_MIXED,
     ]
 
@@ -405,51 +462,69 @@ if __name__ == "__main__":
     all_greedy    = {}
 
     for scenario in scenarios:
-        # random baseline
-        all_baselines[scenario] = random_baseline(scenario, n_episodes=100)
-
-        # greedy baseline
-        print(f"\n--- {scenario.upper()} (Greedy) ---")
-        all_greedy[scenario] = greedy_baseline(scenario, n_episodes=100)
-        print(f"  Mean reward:         {all_greedy[scenario]['mean_reward']:.2f} "
-              f"+/- {all_greedy[scenario]['std_reward']:.2f}")
-
-        # PPO evaluation
-        histories, eval_summary = evaluate_scenario(scenario, n_episodes=100)
-        all_results[scenario]   = (histories, eval_summary)
-
-        # compute all metrics
-        domain    = compute_domain_metrics(None, histories)
-        config_tag = f"g{config.GRID_SIZE}_p{config.NUM_PASSENGERS}_par{config.NUM_PARCELS}"
-        
-        # Wrapped in a try-except in case TB metrics fail to load during dynamic transition
         try:
-            algorithm  = load_tb_metrics(scenario, config_tag=config_tag)
-        except Exception as e:
-            print(f"Warning: Could not load TB metrics: {e}")
-            algorithm = {}
+            # random baseline
+            all_baselines[scenario] = random_baseline(scenario, n_episodes=100)
+
+            # greedy baseline
+            print(f"\n--- {scenario.upper()} (Greedy) ---")
+            all_greedy[scenario] = greedy_baseline(scenario, n_episodes=100)
+            print(f"  Mean reward:         {all_greedy[scenario]['mean_reward']:.2f} "
+                  f"+/- {all_greedy[scenario]['std_reward']:.2f}")
+
+            # PPO evaluation
+            histories, eval_summary = evaluate_scenario(scenario, n_episodes=100)
+            all_results[scenario]   = (histories, eval_summary)
+
+            # compute all metrics
+            domain    = compute_domain_metrics(None, histories)
+            config_tag = f"g{config.GRID_SIZE}_p{config.NUM_PASSENGERS}_par{config.NUM_PARCELS}"
             
-        run_tag   = make_run_tag(scenario)
+            # Wrapped in a try-except in case TB metrics fail to load
+            try:
+                algorithm = load_tb_metrics(scenario, config_tag=config_tag)
+            except Exception as e:
+                print(f"Warning: Could not load TB metrics: {e}")
+                algorithm = {}
+                
+            run_tag = make_run_tag(scenario)
 
-        # print to terminal
-        print_metrics(domain, algorithm,
-                      all_baselines[scenario], eval_summary)
+            # print to terminal
+            print_metrics(domain, algorithm,
+                          all_baselines[scenario], eval_summary)
 
-        # save to JSON
-        save_metrics(
-            run_tag      = run_tag,
-            scenario     = scenario,
-            domain       = domain,
-            algorithm    = algorithm,
-            random_baseline = {
-                "mean_reward": all_baselines[scenario]["mean_reward"],
-                "std_reward":  all_baselines[scenario]["std_reward"],
-            },
-            eval_summary = eval_summary,
-        )
+            # save to JSON
+            save_metrics(
+                run_tag      = run_tag,
+                scenario     = scenario,
+                domain       = domain,
+                algorithm    = algorithm,
+                random_baseline = {
+                    "mean_reward": all_baselines[scenario]["mean_reward"],
+                    "std_reward":  all_baselines[scenario]["std_reward"],
+                },
+                eval_summary = eval_summary,
+            )
+        
+        except ValueError as e:
+            print(f"\n[!] Skipping {scenario}: {e}")
+            continue
 
-    print_summary_table(all_results, all_baselines, all_greedy)
-    plot_results(all_results, all_baselines, all_greedy)
+    # --- Summary table ---
+    if all_results:
+        print_summary_table(all_results, all_baselines, all_greedy)
+    
+    # --- Fleet comparison ---
+    if all_results:
+        print_fleet_comparison(all_results, all_greedy)
+    
+    # --- Statistical significance ---
+    if all_results:
+        run_full_report(all_results, all_baselines, all_greedy)
+    
+    # --- Plots ---
+    if all_results:
+        plot_results(all_results, all_baselines, all_greedy)
     
     # Keeps windows open until you close them
     plt.show()

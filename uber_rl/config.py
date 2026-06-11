@@ -33,12 +33,8 @@ SPAWN_PROB_PARCEL = 0.10
 # Patience / Deadline mechanics
 # ---------------------------------------------------------------------------
 # Master toggle. When False the env behaves identically to the baseline
-# (no expiry, no urgency observation). When True, two mechanics are active:
-#   1. Passenger patience (wait time):  cancel if not picked up within PATIENCE_LIMIT_PASSENGER ticks
-#   2. Parcel carry-time deadline:      expire if not delivered within DEADLINE_PARCEL_CARRY ticks of pickup
-# Parcels have NO locker patience — they sit at the locker indefinitely until
-# picked up. This keeps parcel routing simple while adding realistic passenger urgency.
-USE_PATIENCE = True
+# (no expiry, no urgency observation). Set to True for patience ablation study.
+USE_PATIENCE = False
 
 PATIENCE_LIMIT_PASSENGER   = 30    # ticks; passenger cancels if not picked up by then
 PATIENCE_LIMIT_PARCEL      = 0     # DISABLED — parcels wait at locker indefinitely
