@@ -41,3 +41,23 @@ DEADLINE_PARCEL_CARRY      = 80    # ticks of carry time; parcel expires if held
 
 REWARD_PASSENGER_CANCELLED = -10   # harsh — lost a high-value customer
 REWARD_PARCEL_EXPIRED      = -5    # moderate — you picked it up and failed to deliver
+
+# ---------------------------------------------------------------------------
+# Economic model (REPORTING ONLY — does NOT affect the RL reward)
+# ---------------------------------------------------------------------------
+# Used by metrics.py to translate deliveries and distance travelled into a
+# revenue / cost / profit picture, plus an emissions proxy. These values are
+# illustrative and tunable; they are applied post-hoc to evaluation rollouts
+# so changing them never requires retraining.
+#
+#   revenue        = sum(passenger fares) + sum(parcel fees)
+#   passenger fare = PASSENGER_BASE_FARE + PASSENGER_PER_KM_FARE * trip_distance
+#                    (trip_distance = Manhattan distance origin->destination, in tiles)
+#   parcel fee     = PARCEL_FLAT_FEE (flat, smaller than a typical passenger trip)
+#   operating cost = OPERATING_COST_PER_KM * total_tiles_moved
+#   profit         = revenue - operating cost
+#   emissions (proxy) = total_tiles_moved (VKT) — CO2 is proportional to distance
+PASSENGER_BASE_FARE   = 5.0    # flat pickup charge per passenger
+PASSENGER_PER_KM_FARE = 1.0    # per tile of trip distance (Manhattan origin->dest)
+PARCEL_FLAT_FEE       = 6.0    # flat fee per parcel delivered (< a typical passenger)
+OPERATING_COST_PER_KM = 0.3    # fuel / wear cost per tile moved
