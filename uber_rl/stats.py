@@ -22,6 +22,19 @@ import os
 os.makedirs("results/stats", exist_ok=True)
 
 
+def _json_default(o):
+    """Fallback converter for numpy types that json can't serialise natively."""
+    if isinstance(o, (np.bool_,)):
+        return bool(o)
+    if isinstance(o, (np.integer,)):
+        return int(o)
+    if isinstance(o, (np.floating,)):
+        return float(o)
+    if isinstance(o, (np.ndarray,)):
+        return o.tolist()
+    raise TypeError(f"Object of type {o.__class__.__name__} is not JSON serializable")
+
+
 # ---------------------------------------------------------------------------
 # Bootstrap confidence interval
 # ---------------------------------------------------------------------------
@@ -69,8 +82,8 @@ def paired_ttest(rewards_a, rewards_b):
     return {
         "t_statistic": float(t_stat),
         "p_value": float(p_value),
-        "significant_005": p_value < 0.05,
-        "significant_001": p_value < 0.01,
+        "significant_005": bool(p_value < 0.05),
+        "significant_001": bool(p_value < 0.01),
         "mean_difference": float(np.mean(a) - np.mean(b)),
         "direction": "A > B" if np.mean(a) > np.mean(b) else "B > A",
     }
@@ -96,8 +109,8 @@ def welch_ttest(rewards_a, rewards_b):
     return {
         "t_statistic": float(t_stat),
         "p_value": float(p_value),
-        "significant_005": p_value < 0.05,
-        "significant_001": p_value < 0.01,
+        "significant_005": bool(p_value < 0.05),
+        "significant_001": bool(p_value < 0.01),
         "mean_difference": float(np.mean(a) - np.mean(b)),
         "direction": "A > B" if np.mean(a) > np.mean(b) else "B > A",
     }
@@ -163,8 +176,8 @@ def mann_whitney_test(rewards_a, rewards_b):
     return {
         "u_statistic": float(u_stat),
         "p_value": float(p_value),
-        "significant_005": p_value < 0.05,
-        "significant_001": p_value < 0.01,
+        "significant_005": bool(p_value < 0.05),
+        "significant_001": bool(p_value < 0.01),
     }
 
 
@@ -326,7 +339,7 @@ def run_full_report(all_results: dict, all_baselines: dict, all_greedy: dict = N
     
     fpath = "results/stats/significance_report.json"
     with open(fpath, "w") as f:
-        json.dump(json_safe, f, indent=2)
+        json.dump(json_safe, f, indent=2, default=_json_default)
     print(f"\nSaved: {fpath}")
     
     return all_comparisons
