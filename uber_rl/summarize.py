@@ -32,7 +32,7 @@ SCENARIO_ORDER = ["people", "parcels", "mixed"]
 # ---------------------------------------------------------------------------
 
 def _config_tag() -> str:
-    return f"g{config.GRID_SIZE}_p{config.NUM_PASSENGERS}_par{config.NUM_PARCELS}"
+    return config.get_config_tag()
 
 
 def load_latest_metrics() -> dict:

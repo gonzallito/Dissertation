@@ -118,7 +118,7 @@ def run_episode_detailed(env, model=None, seed=None) -> dict:
 # ---------------------------------------------------------------------------
 
 def evaluate_scenario(scenario: str, n_episodes: int = 100) -> dict:
-    config_tag = f"g{config.GRID_SIZE}_p{config.NUM_PASSENGERS}_par{config.NUM_PARCELS}"
+    config_tag = config.get_config_tag()
     model_path = f"models/{scenario}/{config_tag}/final_model"
     print(f"  Loading: {model_path}")
 
@@ -513,7 +513,7 @@ if __name__ == "__main__":
             # compute all metrics
             domain    = compute_domain_metrics(None, histories)
             economic  = compute_economic_metrics(histories)
-            config_tag = f"g{config.GRID_SIZE}_p{config.NUM_PASSENGERS}_par{config.NUM_PARCELS}"
+            config_tag = config.get_config_tag()
             
             # Wrapped in a try-except in case TB metrics fail to load
             try:

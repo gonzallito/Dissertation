@@ -20,7 +20,7 @@ def train_scenario(scenario: str, total_timesteps: int = 200_000):
     print(f"\n{'='*50}")
     print(f"Training scenario: {scenario.upper()}")
     print(f"{'='*50}")
-    config_tag = f"g{config.GRID_SIZE}_p{config.NUM_PASSENGERS}_par{config.NUM_PARCELS}"
+    config_tag = config.get_config_tag()
 
 
     # vectorized env for training (4 parallel envs = faster)

@@ -346,21 +346,25 @@ class ManhattanEnv(gym.Env):
                             reward += config.REWARD_PARCEL_EXPIRED
 
         # ---------------------------------------------------------------
-        # 4. Multiplicative Step Penalty
+        # 4. Step Penalty (flat ablation, or tiered by cargo) × traffic
         # ---------------------------------------------------------------
-        if self.scenario != config.SCENARIO_PARCELS:
-            passenger_onboard = any(p.onboard for p in self.passengers if p.is_active)
+        if config.USE_FLAT_PENALTY:
+            # Ablation: same per-tick cost regardless of cargo state
+            base_penalty = config.FLAT_STEP_PENALTY
         else:
-            passenger_onboard = False
+            if self.scenario != config.SCENARIO_PARCELS:
+                passenger_onboard = any(p.onboard for p in self.passengers if p.is_active)
+            else:
+                passenger_onboard = False
 
-        has_parcels = any(parcel.onboard for parcel in self.parcels if parcel.is_active)
+            has_parcels = any(parcel.onboard for parcel in self.parcels if parcel.is_active)
 
-        if passenger_onboard:
-            base_penalty = config.REWARD_STEP_PASSENGER
-        elif has_parcels:
-            base_penalty = config.REWARD_STEP_PARCEL_ONLY
-        else:
-            base_penalty = config.REWARD_STEP_EMPTY
+            if passenger_onboard:
+                base_penalty = config.REWARD_STEP_PASSENGER
+            elif has_parcels:
+                base_penalty = config.REWARD_STEP_PARCEL_ONLY
+            else:
+                base_penalty = config.REWARD_STEP_EMPTY
 
         reward += (base_penalty * traffic_multiplier)
 

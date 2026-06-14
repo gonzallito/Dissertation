@@ -11,6 +11,17 @@ REWARD_STEP_EMPTY = -0.40            # no one and nothing in the car
 REWARD_STEP_PARCEL_ONLY = -0.20      # carrying parcels but no passenger
 REWARD_STEP_PASSENGER = -0.10        # carrying a passenger (with or without parcels)
 
+# ---------------------------------------------------------------------------
+# Ablation: flat step penalty (same per-step cost regardless of cargo)
+# ---------------------------------------------------------------------------
+# When True, every move costs FLAT_STEP_PENALTY * traffic regardless of whether
+# the vehicle is empty, carrying parcels, or carrying a passenger. Used to test
+# whether the TIERED penalty structure is what causes co-transport bundling.
+# Routes models/logs/metrics to a separate '_flat' tag (see get_config_tag)
+# so it never overwrites the main tiered-penalty results.
+USE_FLAT_PENALTY  = False
+FLAT_STEP_PENALTY = -0.20            # single per-tick cost when USE_FLAT_PENALTY is True
+
 # Delivery rewards
 REWARD_PASSENGER_DELIVERED = 20
 REWARD_PARCEL_DELIVERED = 15
@@ -61,3 +72,17 @@ PASSENGER_BASE_FARE   = 5.0    # flat pickup charge per passenger
 PASSENGER_PER_KM_FARE = 1.0    # per tile of trip distance (Manhattan origin->dest)
 PARCEL_FLAT_FEE       = 6.0    # flat fee per parcel delivered (< a typical passenger)
 OPERATING_COST_PER_KM = 0.3    # fuel / wear cost per tile moved
+
+
+# ---------------------------------------------------------------------------
+# Config tag — identifies the model/log/metrics namespace for a run
+# ---------------------------------------------------------------------------
+# Centralised so every module (train, evaluate, metrics, summarize) agrees.
+# The '_flat' suffix keeps the flat-penalty ablation's models, tensorboard
+# logs and metrics JSON completely separate from the main tiered results.
+
+def get_config_tag() -> str:
+    tag = f"g{GRID_SIZE}_p{NUM_PASSENGERS}_par{NUM_PARCELS}"
+    if USE_FLAT_PENALTY:
+        tag += "_flat"
+    return tag
