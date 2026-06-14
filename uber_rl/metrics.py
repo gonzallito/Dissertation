@@ -13,9 +13,7 @@ os.makedirs("results/plots",   exist_ok=True)
 # ---------------------------------------------------------------------------
 
 def make_run_tag(scenario: str) -> str:
-    return (f"g{config.GRID_SIZE}_"
-            f"p{config.NUM_PASSENGERS}_"
-            f"par{config.NUM_PARCELS}_"
+    return (f"{config.get_config_tag()}_"
             f"{scenario}_"
             f"{datetime.now().strftime('%Y%m%d_%H%M%S')}")
 
@@ -224,9 +222,7 @@ def load_tb_metrics(scenario: str, config_tag: str = None) -> dict:
     Looks in logs/tensorboard/{config_tag}/ for the most recent run.
     """
     if config_tag is None:
-        config_tag = (f"g{config.GRID_SIZE}_"
-                      f"p{config.NUM_PASSENGERS}_"
-                      f"par{config.NUM_PARCELS}")
+        config_tag = config.get_config_tag()
 
     # look in the config-specific tensorboard folder first
     base = f"logs/tensorboard/{config_tag}"
@@ -332,6 +328,8 @@ def save_metrics(run_tag: str, scenario: str,
             "reward_step_empty":          config.REWARD_STEP_EMPTY,
             "reward_step_parcel_only":    config.REWARD_STEP_PARCEL_ONLY,
             "reward_step_passenger":      config.REWARD_STEP_PASSENGER,
+            "use_flat_penalty":           config.USE_FLAT_PENALTY,
+            "flat_step_penalty":          config.FLAT_STEP_PENALTY,
             "reward_passenger_delivered": config.REWARD_PASSENGER_DELIVERED,
             "reward_parcel_delivered":    config.REWARD_PARCEL_DELIVERED,
             "reward_passenger_pickup":    config.REWARD_PASSENGER_PICKUP,

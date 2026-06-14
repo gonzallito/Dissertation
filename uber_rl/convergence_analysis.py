@@ -131,7 +131,7 @@ def plot_convergence_with_improvement(results: dict):
 
 if __name__ == "__main__":
     import config
-    config_tag = f"g{config.GRID_SIZE}_p{config.NUM_PASSENGERS}_par{config.NUM_PARCELS}"
+    config_tag = config.get_config_tag()
     log_dir = f"logs/tensorboard/{config_tag}"
     
     print(f"Loading logs from: {log_dir}")
