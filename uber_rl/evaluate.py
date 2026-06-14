@@ -3,8 +3,8 @@ import matplotlib.pyplot as plt
 from stable_baselines3 import PPO
 from env.manhattan_env import ManhattanEnv
 from baselines import GreedyAgent
-from metrics import (compute_domain_metrics, load_tb_metrics,
-                     save_metrics, print_metrics, make_run_tag)
+from metrics import (compute_domain_metrics, compute_economic_metrics,
+                     load_tb_metrics, save_metrics, print_metrics, make_run_tag)
 from stats import run_full_report
 import config
 import os
@@ -37,6 +37,7 @@ def run_episode_detailed(env, model=None, seed=None) -> dict:
 
     empty_ticks    = 0
     total_reward   = 0
+    num_moves      = 0   # count of agent decisions (each step = one grid move)
 
     while not done:
         if model is not None:
@@ -55,7 +56,8 @@ def run_episode_detailed(env, model=None, seed=None) -> dict:
         obs, reward, terminated, truncated, _ = env.step(action)
         total_reward += reward
         done          = terminated or truncated
-        
+        num_moves    += 1   # one grid-cell move per step
+
         # Calculate exactly how many ticks this step cost
         ticks_taken = env.current_step - prev_tick
 
@@ -96,6 +98,7 @@ def run_episode_detailed(env, model=None, seed=None) -> dict:
         "total_reward":             total_reward,
         "steps":                    env.current_step, # We pass total ticks here
         "empty_steps":              empty_ticks,      # We pass total empty ticks here
+        "num_moves":                num_moves,        # grid moves = distance travelled (tiles)
         "passengers_delivered":     len(completed_pass_waits),
         "parcels_delivered":        len(completed_parc_waits),
         "passengers_spawned":       env.total_passengers_spawned,
@@ -105,6 +108,9 @@ def run_episode_detailed(env, model=None, seed=None) -> dict:
         "passenger_wait_steps":     completed_pass_waits,
         "passenger_detour_factors": pass_detours,
         "parcel_detour_factors":    parc_detours,
+        # trip distances (Manhattan origin->dest) of DELIVERED entities, for fares
+        "passenger_trip_distances": completed_pass_optimals,
+        "parcel_trip_distances":    completed_parc_optimals,
     }
 
 # ---------------------------------------------------------------------------
@@ -398,7 +404,8 @@ def print_fleet_comparison(all_results: dict, all_greedy: dict = None):
     Compare a single mixed-policy vehicle vs dedicated single-purpose fleets.
     
     The claim: one mixed vehicle achieves comparable or better total system
-    throughput than running separate people-only and parcels-only policies.
+    throughput than running separate people-only and parcels-only policies,
+    while being more profitable and lower-emission per delivery.
     """
     if "mixed" not in all_results:
         return
@@ -409,40 +416,67 @@ def print_fleet_comparison(all_results: dict, all_greedy: dict = None):
     mixed_h    = all_results["mixed"][0]
     people_h   = all_results["people"][0]
     parcels_h  = all_results["parcels"][0]
+
+    # Economic metrics per scenario
+    mixed_econ   = compute_economic_metrics(mixed_h)
+    people_econ  = compute_economic_metrics(people_h)
+    parcels_econ = compute_economic_metrics(parcels_h)
     
-    # Mixed fleet metrics
+    # --- Throughput ---
     mixed_pass = np.mean([h["passengers_delivered"] for h in mixed_h])
     mixed_parc = np.mean([h["parcels_delivered"] for h in mixed_h])
     mixed_empty = np.mean([h["empty_steps"] / max(h["steps"], 1) for h in mixed_h])
     mixed_total = mixed_pass + mixed_parc
     
-    # Dedicated fleet metrics (1 vehicle each)
     ded_pass = np.mean([h["passengers_delivered"] for h in people_h])
     ded_parc = np.mean([h["parcels_delivered"] for h in parcels_h])
     ded_empty_people = np.mean([h["empty_steps"] / max(h["steps"], 1) for h in people_h])
     ded_empty_parcels = np.mean([h["empty_steps"] / max(h["steps"], 1) for h in parcels_h])
     ded_empty_avg = (ded_empty_people + ded_empty_parcels) / 2
     ded_total = ded_pass + ded_parc
+
+    # --- Money: dedicated fleet = sum of the two single-purpose vehicles ---
+    mixed_profit  = mixed_econ["mean_profit_per_shift"]
+    mixed_revenue = mixed_econ["mean_revenue_per_shift"]
+    ded_profit    = people_econ["mean_profit_per_shift"] + parcels_econ["mean_profit_per_shift"]
+    ded_revenue   = people_econ["mean_revenue_per_shift"] + parcels_econ["mean_revenue_per_shift"]
+
+    # --- Emissions (VKT per delivery): combine dedicated as total distance / total deliveries ---
+    mixed_emis = mixed_econ["mean_emissions_per_delivery"]
+    ded_dist   = people_econ["mean_distance_per_shift"] + parcels_econ["mean_distance_per_shift"]
+    ded_emis   = ded_dist / ded_total if ded_total > 0 else 0.0
     
-    print("\n" + "=" * 65)
+    print("\n" + "=" * 70)
     print("  FLEET COMPARISON: Mixed (1 vehicle) vs Dedicated (1+1 vehicles)")
-    print("=" * 65)
-    print(f"\n  {'Metric':<35} {'Mixed (1 veh)':<15} {'Dedicated (2 veh)':<15}")
-    print(f"  {'-'*65}")
-    print(f"  {'Passengers delivered/shift':<35} {mixed_pass:<15.2f} {ded_pass:<15.2f}")
-    print(f"  {'Parcels delivered/shift':<35} {mixed_parc:<15.2f} {ded_parc:<15.2f}")
-    print(f"  {'Total deliveries/shift':<35} {mixed_total:<15.2f} {ded_total:<15.2f}")
-    print(f"  {'Empty driving ratio':<35} {mixed_empty*100:<14.1f}% {ded_empty_avg*100:<14.1f}%")
-    print(f"  {'Vehicles required':<35} {'1':<15} {'2':<15}")
+    print("=" * 70)
+    print(f"\n  {'Metric':<37} {'Mixed (1 veh)':<16} {'Dedicated (2 veh)':<16}")
+    print(f"  {'-'*70}")
+    print(f"  {'Passengers delivered/shift':<37} {mixed_pass:<16.2f} {ded_pass:<16.2f}")
+    print(f"  {'Parcels delivered/shift':<37} {mixed_parc:<16.2f} {ded_parc:<16.2f}")
+    print(f"  {'Total deliveries/shift':<37} {mixed_total:<16.2f} {ded_total:<16.2f}")
+    print(f"  {'Empty driving ratio':<37} {mixed_empty*100:<15.1f}% {ded_empty_avg*100:<15.1f}%")
+    print(f"  {'Revenue/shift':<37} {mixed_revenue:<16.2f} {ded_revenue:<16.2f}")
+    print(f"  {'Profit/shift':<37} {mixed_profit:<16.2f} {ded_profit:<16.2f}")
+    print(f"  {'Emissions per delivery (VKT/deliv)':<37} {mixed_emis:<16.2f} {ded_emis:<16.2f}")
+    print(f"  {'Vehicles required':<37} {'1':<16} {'2':<16}")
     
-    # Efficiency: deliveries per vehicle
-    print(f"\n  {'Deliveries per vehicle':<35} {mixed_total:<15.2f} {ded_total/2:<15.2f}")
+    # --- Per-vehicle efficiency ---
+    print(f"\n  {'PER-VEHICLE EFFICIENCY':<37} {'Mixed':<16} {'Dedicated':<16}")
+    print(f"  {'-'*70}")
+    print(f"  {'Deliveries per vehicle':<37} {mixed_total:<16.2f} {ded_total/2:<16.2f}")
+    print(f"  {'Profit per vehicle':<37} {mixed_profit:<16.2f} {ded_profit/2:<16.2f}")
     
     if mixed_total > ded_total / 2:
-        pct_better = ((mixed_total / (ded_total / 2)) - 1) * 100
-        print(f"\n  >>> Mixed policy is {pct_better:.1f}% more efficient per vehicle")
+        pct = ((mixed_total / (ded_total / 2)) - 1) * 100
+        print(f"\n  >>> Mixed delivers {pct:.1f}% more per vehicle")
+    if ded_profit / 2 != 0 and mixed_profit > ded_profit / 2:
+        pct = ((mixed_profit / (ded_profit / 2)) - 1) * 100
+        print(f"  >>> Mixed earns {pct:.1f}% more profit per vehicle")
+    if ded_emis > 0 and mixed_emis < ded_emis:
+        pct = (1 - mixed_emis / ded_emis) * 100
+        print(f"  >>> Mixed emits {pct:.1f}% less per delivery")
     
-    print("=" * 65)
+    print("=" * 70)
 
 
 # ---------------------------------------------------------------------------
@@ -478,6 +512,7 @@ if __name__ == "__main__":
 
             # compute all metrics
             domain    = compute_domain_metrics(None, histories)
+            economic  = compute_economic_metrics(histories)
             config_tag = f"g{config.GRID_SIZE}_p{config.NUM_PASSENGERS}_par{config.NUM_PARCELS}"
             
             # Wrapped in a try-except in case TB metrics fail to load
@@ -491,7 +526,7 @@ if __name__ == "__main__":
 
             # print to terminal
             print_metrics(domain, algorithm,
-                          all_baselines[scenario], eval_summary)
+                          all_baselines[scenario], eval_summary, economic)
 
             # save to JSON
             save_metrics(
@@ -504,6 +539,7 @@ if __name__ == "__main__":
                     "std_reward":  all_baselines[scenario]["std_reward"],
                 },
                 eval_summary = eval_summary,
+                economic     = economic,
             )
         
         except ValueError as e:

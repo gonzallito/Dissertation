@@ -136,6 +136,85 @@ def compute_domain_metrics(env, episode_histories: list) -> dict:
     }
 
 # ---------------------------------------------------------------------------
+# Economic + efficiency metrics (reporting only — uses config fare model)
+# ---------------------------------------------------------------------------
+
+def compute_economic_metrics(episode_histories: list) -> dict:
+    """
+    Translate deliveries and distance travelled into revenue / cost / profit,
+    plus distance-per-delivery and an emissions proxy (VKT = tiles moved).
+
+    Uses the fare model in config.py. Applied post-hoc to evaluation rollouts,
+    so it never affects training.
+
+    Expects each history dict to contain:
+        - num_moves                 (grid tiles moved = distance)
+        - empty_steps, steps        (for utilisation)
+        - passengers_delivered, parcels_delivered
+        - passenger_trip_distances  (Manhattan o->d of delivered passengers)
+    """
+    revenues          = []
+    operating_costs   = []
+    profits           = []
+    distances         = []          # VKT per shift (tiles)
+    dist_per_delivery = []
+    ticks_per_deliv   = []
+    utilisations      = []
+    total_delivs      = []
+
+    for h in episode_histories:
+        moves         = h.get("num_moves", 0)
+        pass_dist     = h.get("passenger_trip_distances", [])
+        n_parc        = h.get("parcels_delivered", 0)
+        n_pass        = h.get("passengers_delivered", 0)
+        ticks         = max(h.get("steps", 1), 1)
+        empty         = h.get("empty_steps", 0)
+
+        # --- revenue ---
+        passenger_revenue = sum(config.PASSENGER_BASE_FARE
+                                + config.PASSENGER_PER_KM_FARE * d
+                                for d in pass_dist)
+        parcel_revenue    = config.PARCEL_FLAT_FEE * n_parc
+        revenue           = passenger_revenue + parcel_revenue
+
+        # --- cost & profit ---
+        op_cost = config.OPERATING_COST_PER_KM * moves
+        profit  = revenue - op_cost
+
+        # --- efficiency ---
+        deliveries = n_pass + n_parc
+        revenues.append(revenue)
+        operating_costs.append(op_cost)
+        profits.append(profit)
+        distances.append(moves)
+        total_delivs.append(deliveries)
+        utilisations.append(1.0 - empty / ticks)
+
+        if deliveries > 0:
+            dist_per_delivery.append(moves / deliveries)
+            ticks_per_deliv.append(ticks / deliveries)
+
+    def safe_mean(lst): return float(np.mean(lst)) if lst else 0.0
+    def safe_std(lst):  return float(np.std(lst))  if lst else 0.0
+
+    return {
+        # money (per shift)
+        "mean_revenue_per_shift":        safe_mean(revenues),
+        "std_revenue_per_shift":         safe_std(revenues),
+        "mean_operating_cost_per_shift": safe_mean(operating_costs),
+        "mean_profit_per_shift":         safe_mean(profits),
+        "std_profit_per_shift":          safe_std(profits),
+        # distance / emissions
+        "mean_distance_per_shift":       safe_mean(distances),   # VKT (tiles)
+        "mean_distance_per_delivery":    safe_mean(dist_per_delivery),
+        "mean_ticks_per_delivery":       safe_mean(ticks_per_deliv),
+        "mean_emissions_per_delivery":   safe_mean(dist_per_delivery),  # CO2 ∝ distance
+        # utilisation
+        "mean_utilisation_rate":         safe_mean(utilisations),
+        "mean_total_deliveries_per_shift": safe_mean(total_delivs),
+    }
+
+# ---------------------------------------------------------------------------
 # Algorithm metrics from TensorBoard logs
 # ---------------------------------------------------------------------------
 
@@ -236,7 +315,8 @@ def load_tb_metrics(scenario: str, config_tag: str = None) -> dict:
 
 def save_metrics(run_tag: str, scenario: str,
                  domain: dict, algorithm: dict,
-                 random_baseline: dict, eval_summary: dict):
+                 random_baseline: dict, eval_summary: dict,
+                 economic: dict = None):
 
     run_data = {
         "run_tag":   run_tag,
@@ -261,6 +341,11 @@ def save_metrics(run_tag: str, scenario: str,
             "deadline_parcel_carry":      config.DEADLINE_PARCEL_CARRY,
             "reward_passenger_cancelled": config.REWARD_PASSENGER_CANCELLED,
             "reward_parcel_expired":      config.REWARD_PARCEL_EXPIRED,
+            # economic model (reporting only)
+            "passenger_base_fare":        config.PASSENGER_BASE_FARE,
+            "passenger_per_km_fare":      config.PASSENGER_PER_KM_FARE,
+            "parcel_flat_fee":            config.PARCEL_FLAT_FEE,
+            "operating_cost_per_km":      config.OPERATING_COST_PER_KM,
         },
 
         # evaluation summary
@@ -271,6 +356,9 @@ def save_metrics(run_tag: str, scenario: str,
 
         # domain metrics
         "domain_metrics": domain,
+
+        # economic metrics
+        "economic_metrics": economic if economic is not None else {},
 
         # algorithm metrics
         "algorithm_metrics": algorithm,
@@ -288,7 +376,7 @@ def save_metrics(run_tag: str, scenario: str,
 # ---------------------------------------------------------------------------
 
 def print_metrics(domain: dict, algorithm: dict, random_baseline: dict,
-                  eval_summary: dict):
+                  eval_summary: dict, economic: dict = None):
     
     print("\n" + "="*55)
     print("  EVALUATION SUMMARY")
@@ -350,6 +438,28 @@ def print_metrics(domain: dict, algorithm: dict, random_baseline: dict,
               f"{parc_expired:.2f}")
         print(f"  Parcel expiry rate:                      "
               f"{domain.get('parcel_expiry_rate', 0)*100:.1f}%")
+
+    # Economic + efficiency metrics
+    if economic:
+        print("\n  ECONOMIC & EFFICIENCY METRICS")
+        print("-"*55)
+        print(f"  Revenue per shift:                       "
+              f"{economic.get('mean_revenue_per_shift', 0):.2f}")
+        print(f"  Operating cost per shift:                "
+              f"{economic.get('mean_operating_cost_per_shift', 0):.2f}")
+        print(f"  Profit per shift:                        "
+              f"{economic.get('mean_profit_per_shift', 0):.2f} +/- "
+              f"{economic.get('std_profit_per_shift', 0):.2f}")
+        print(f"  Total deliveries per shift:              "
+              f"{economic.get('mean_total_deliveries_per_shift', 0):.2f}")
+        print(f"  Distance per shift (VKT, tiles):         "
+              f"{economic.get('mean_distance_per_shift', 0):.1f}")
+        print(f"  Distance per delivery (tiles):           "
+              f"{economic.get('mean_distance_per_delivery', 0):.2f}")
+        print(f"  Emissions per delivery (VKT proxy):      "
+              f"{economic.get('mean_emissions_per_delivery', 0):.2f}")
+        print(f"  Vehicle utilisation (carrying cargo):    "
+              f"{economic.get('mean_utilisation_rate', 0)*100:.1f}%")
 
     if algorithm:
         print("\n  ALGORITHM METRICS")
