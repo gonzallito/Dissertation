@@ -1,38 +1,182 @@
 {
+  "people_ppo_vs_random": {
+    "policy_a": "PPO",
+    "policy_b": "Random",
+    "n_episodes_a": 100,
+    "n_episodes_b": 100,
+    "mean_a": 45.94,
+    "std_a": 39.86743533261191,
+    "ci_95_a": [
+      38.04897500000002,
+      53.707075
+    ],
+    "mean_b": -95.37600000000013,
+    "std_b": 28.819306445506385,
+    "ci_95_b": [
+      -101.02122500000014,
+      -89.62895000000005
+    ],
+    "mean_difference": 141.31600000000014,
+    "test_type": "paired_ttest",
+    "ttest": {
+      "t_statistic": 29.611891885451602,
+      "p_value": 5.43173998896032e-51,
+      "significant_005": true,
+      "significant_001": true,
+      "mean_difference": 141.31600000000014,
+      "direction": "A > B"
+    },
+    "mann_whitney": {
+      "u_statistic": 9944.0,
+      "p_value": 1.3649306207681984e-33,
+      "significant_005": true,
+      "significant_001": true
+    },
+    "cohens_d": 4.042214955844576,
+    "effect_size_interpretation": "large"
+  },
+  "people_ppo_vs_greedy": {
+    "policy_a": "PPO",
+    "policy_b": "Greedy",
+    "n_episodes_a": 100,
+    "n_episodes_b": 100,
+    "mean_a": 45.94,
+    "std_a": 39.86743533261191,
+    "ci_95_a": [
+      38.04897500000002,
+      53.707075
+    ],
+    "mean_b": 14.264000000000008,
+    "std_b": 41.47425832971575,
+    "ci_95_b": [
+      6.1639500000000185,
+      22.504249999999985
+    ],
+    "mean_difference": 31.675999999999988,
+    "test_type": "paired_ttest",
+    "ttest": {
+      "t_statistic": 8.358462186997285,
+      "p_value": 4.0704431544145756e-13,
+      "significant_005": true,
+      "significant_001": true,
+      "mean_difference": 31.675999999999988,
+      "direction": "A > B"
+    },
+    "mann_whitney": {
+      "u_statistic": 7183.5,
+      "p_value": 9.61149129664868e-08,
+      "significant_005": true,
+      "significant_001": true
+    },
+    "cohens_d": 0.7747828477890886,
+    "effect_size_interpretation": "medium"
+  },
+  "parcels_ppo_vs_random": {
+    "policy_a": "PPO",
+    "policy_b": "Random",
+    "n_episodes_a": 100,
+    "n_episodes_b": 100,
+    "mean_a": 132.7299999999998,
+    "std_a": 50.8558855984241,
+    "ci_95_a": [
+      122.1918999999998,
+      142.13444999999982
+    ],
+    "mean_b": -92.94800000000015,
+    "std_b": 23.643648111067826,
+    "ci_95_b": [
+      -97.45605000000019,
+      -88.2277500000002
+    ],
+    "mean_difference": 225.67799999999994,
+    "test_type": "paired_ttest",
+    "ttest": {
+      "t_statistic": 41.59572524625416,
+      "p_value": 1.6474959748676346e-64,
+      "significant_005": true,
+      "significant_001": true,
+      "mean_difference": 225.67799999999994,
+      "direction": "A > B"
+    },
+    "mann_whitney": {
+      "u_statistic": 9938.0,
+      "p_value": 1.631224474143677e-33,
+      "significant_005": true,
+      "significant_001": true
+    },
+    "cohens_d": 5.662233825383038,
+    "effect_size_interpretation": "large"
+  },
+  "parcels_ppo_vs_greedy": {
+    "policy_a": "PPO",
+    "policy_b": "Greedy",
+    "n_episodes_a": 100,
+    "n_episodes_b": 100,
+    "mean_a": 132.7299999999998,
+    "std_a": 50.8558855984241,
+    "ci_95_a": [
+      122.1918999999998,
+      142.13444999999982
+    ],
+    "mean_b": 111.4139999999998,
+    "std_b": 23.87837942574826,
+    "ci_95_b": [
+      106.6039499999998,
+      116.09009999999978
+    ],
+    "mean_difference": 21.31599999999999,
+    "test_type": "paired_ttest",
+    "ttest": {
+      "t_statistic": 4.2728378373670965,
+      "p_value": 4.442071712246282e-05,
+      "significant_005": true,
+      "significant_001": true,
+      "mean_difference": 21.31599999999999,
+      "direction": "A > B"
+    },
+    "mann_whitney": {
+      "u_statistic": 7682.5,
+      "p_value": 5.6323143942187343e-11,
+      "significant_005": true,
+      "significant_001": true
+    },
+    "cohens_d": 0.533870028598986,
+    "effect_size_interpretation": "medium"
+  },
   "mixed_ppo_vs_random": {
     "policy_a": "PPO",
     "policy_b": "Random",
     "n_episodes_a": 100,
     "n_episodes_b": 100,
-    "mean_a": 180.3820000000003,
-    "std_a": 47.104403997928095,
+    "mean_a": 171.51900000000006,
+    "std_a": 59.51698025773834,
     "ci_95_a": [
-      170.8456500000003,
-      188.98005000000035
+      159.31860000000003,
+      182.68185000000005
     ],
-    "mean_b": -48.43000000000009,
-    "std_b": 12.80819659436883,
+    "mean_b": -69.0880000000001,
+    "std_b": 29.016575538819207,
     "ci_95_b": [
-      -50.8820000000001,
-      -45.88590000000007
+      -74.6860500000001,
+      -63.4376250000001
     ],
-    "mean_difference": 228.81200000000038,
+    "mean_difference": 240.60700000000014,
     "test_type": "paired_ttest",
     "ttest": {
-      "t_statistic": 47.37580542661281,
-      "p_value": 7.729281376958352e-70,
+      "t_statistic": 39.78702735544481,
+      "p_value": 1.0504825930790308e-62,
       "significant_005": true,
       "significant_001": true,
-      "mean_difference": 228.81200000000038,
+      "mean_difference": 240.60700000000014,
       "direction": "A > B"
     },
     "mann_whitney": {
-      "u_statistic": 9915.0,
-      "p_value": 3.213822608508437e-33,
+      "u_statistic": 9970.0,
+      "p_value": 6.293233547330609e-34,
       "significant_005": true,
       "significant_001": true
     },
-    "cohens_d": 6.595698305355946,
+    "cohens_d": 5.113215067426313,
     "effect_size_interpretation": "large"
   },
   "mixed_ppo_vs_greedy": {
@@ -40,35 +184,35 @@
     "policy_b": "Greedy",
     "n_episodes_a": 100,
     "n_episodes_b": 100,
-    "mean_a": 180.3820000000003,
-    "std_a": 47.104403997928095,
+    "mean_a": 171.51900000000006,
+    "std_a": 59.51698025773834,
     "ci_95_a": [
-      170.8456500000003,
-      188.98005000000035
+      159.31860000000003,
+      182.68185000000005
     ],
-    "mean_b": 187.68800000000033,
-    "std_b": 30.09457519221716,
+    "mean_b": 166.66000000000003,
+    "std_b": 28.515956936424303,
     "ci_95_b": [
-      181.72590000000022,
-      193.56060000000028
+      161.07195,
+      172.109175
     ],
-    "mean_difference": -7.30600000000004,
+    "mean_difference": 4.859000000000037,
     "test_type": "paired_ttest",
     "ttest": {
-      "t_statistic": -1.552170192795209,
-      "p_value": 0.12381256923978481,
+      "t_statistic": 0.8302287036666158,
+      "p_value": 0.4084071128460216,
       "significant_005": false,
       "significant_001": false,
-      "mean_difference": -7.30600000000004,
-      "direction": "B > A"
+      "mean_difference": 4.859000000000037,
+      "direction": "A > B"
     },
     "mann_whitney": {
-      "u_statistic": 4845.5,
-      "p_value": 0.7067038808385595,
-      "significant_005": false,
+      "u_statistic": 6051.0,
+      "p_value": 0.010264742207593958,
+      "significant_005": true,
       "significant_001": false
     },
-    "cohens_d": -0.18391680740409236,
+    "cohens_d": 0.10360099781256264,
     "effect_size_interpretation": "negligible"
   }
 }
