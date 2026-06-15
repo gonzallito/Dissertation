@@ -111,9 +111,9 @@ def random_baseline(scenario: str, n_episodes: int = 100):
 
 if __name__ == "__main__":
     scenarios = [
-        config.SCENARIO_PEOPLE,
-        config.SCENARIO_PARCELS,
-        #config.SCENARIO_MIXED,
+        #config.SCENARIO_PEOPLE,
+        #config.SCENARIO_PARCELS,
+        config.SCENARIO_MIXED,
     ]
 
     # random baselines first
@@ -124,7 +124,7 @@ if __name__ == "__main__":
 
     # train all scenarios
     for scenario in scenarios:
-        train_scenario(scenario, total_timesteps=50_000_000)
+        train_scenario(scenario, total_timesteps=100_000_000)
 
     print("\n" + "="*50)
     print("All training complete.")
