@@ -1,0 +1,277 @@
+\chapter{Literature Review}
+\label{chap:literature}
+
+This chapter presents a systematic review of the literature relevant to the problem addressed in this dissertation. The review follows a structured protocol inspired by the PRISMA 2020 methodology~\citep{Page2021}, adapted to the engineering context, and aims to identify the state of the art at the intersection of reinforcement learning, urban co-modal transport, and reward design. Section~\ref{sec:lr-domain} introduces the research domain and motivates the review. Section~\ref{sec:lr-protocol} describes the review protocol including research questions, search strategy, and selection criteria. Section~\ref{sec:lr-results} presents the selected studies and a comparative analysis across key dimensions. Section~\ref{sec:lr-discussion} discusses the findings and identifies the research gap that this dissertation addresses.
+
+
+
+
+
+
+
+
+
+\section{Research Domain}
+\label{sec:lr-domain}
+
+The research domain of this dissertation lies at the intersection of three fields: \emph{deep reinforcement learning for vehicle routing and dispatch}, \emph{co-modal (people-and-freight) urban transport}, and \emph{reward design for autonomous agents}. Each of these fields has grown significantly in recent years, yet their intersection remains sparsely explored.
+
+On one hand, a large body of work applies deep RL to combinatorial routing problems such as the Traveling Salesman Problem (TSP), the Capacitated Vehicle Routing Problem (CVRP), and their dynamic variants~\citep{Bello2017, Nazari2018, Kool2019}. These works demonstrate that learned policies can match or exceed the quality of classical heuristics on benchmark instances. However, they overwhelmingly consider single-commodity routing and do not address the challenge of serving heterogeneous demand types with a shared fleet.
+
+On the other hand, the operations-research community has studied co-modal transport under the banner of the Share-a-Ride Problem (SARP)~\citep{Li2014, Mourad2019}, which extends the classical VRP to incorporate both passenger and parcel constraints. These formulations are typically solved with exact or metaheuristic methods and assume full knowledge of demand in advance, making them unsuitable for the stochastic, online setting faced by real-world platforms.
+
+At the intersection, a small number of studies have begun to apply RL to co-modal or crowd-shipping dispatch~\citep{Manchella2021, Manchella2021b}. Yet none of these works systematically investigate the relationship between reward structure and learned behavior, which is the central concern of this dissertation.
+
+The purpose of this literature review is therefore twofold. First, to map the existing body of work across these three domains. Second, to identify the specific gap (the absence of a causal analysis of reward design in co-modal DRL) that this dissertation fills.
+
+
+
+
+
+
+
+
+
+\section{Review Protocol}
+\label{sec:lr-protocol}
+
+\subsection{Research Questions for the Review}
+\label{sec:lr-rqs}
+
+The following research questions guide the systematic search:
+
+\begin{description}
+  \item[RQ1:] What methods have been proposed for applying deep reinforcement learning to vehicle routing and dispatch in urban environments?
+  \item[RQ2:] What approaches exist for integrating passenger transport and parcel delivery into a shared fleet (co-modal transport), and how do they handle the stochastic, online nature of real-world demand?
+  \item[RQ3:] How has the problem of reward design and specification gaming been addressed in the context of RL-based transport systems?
+\end{description}
+
+
+
+\subsection{Search Strategy}
+\label{sec:lr-search}
+
+Searches were conducted in the following databases:
+\begin{itemize}
+  \item IEEE Xplore
+  \item ACM Digital Library
+  \item Scopus
+  \item Web of Science
+\end{itemize}
+
+Two query strings were constructed, one addressing the RL-for-routing dimension (RQ1 and RQ3) and one addressing the co-modal transport dimension (RQ2):
+
+\begin{description}
+  \item[Query 1 (RL + Routing):] \texttt{\seqsplit{("reinforcement learning" OR "deep reinforcement learning") AND ("vehicle routing" OR "ride-hailing" OR "ride-sharing" OR "dispatch" OR "taxi") AND ("reward" OR "reward shaping" OR "reward design")}}
+  
+  \item[Query 2 (Co-modal transport):] \texttt{\seqsplit{("share-a-ride" OR "co-modal" OR "crowdshipping" OR "crowd-shipping" OR "people and parcels" OR "passenger and freight") AND ("reinforcement learning" OR "optimization" OR "vehicle routing")}}
+\end{description}
+
+Searches were limited to publications in English, published between 2017 and 2025 (inclusive), and available in full text.
+
+
+
+\subsection{Inclusion and Exclusion Criteria}
+\label{sec:lr-criteria}
+
+\paragraph{Inclusion criteria.}
+\begin{enumerate}
+  \item The study applies deep reinforcement learning to a vehicle routing, dispatch, or ride-hailing problem; OR
+  \item The study addresses co-modal (people-and-freight) transport with any optimization method; OR
+  \item The study explicitly investigates reward design, reward shaping, or specification gaming in an RL-based transport or logistics context.
+\end{enumerate}
+
+\paragraph{Exclusion criteria.}
+\begin{enumerate}
+  \item Studies that address only the static (offline) VRP without any dynamic or stochastic component.
+  \item Studies that use RL exclusively for traffic signal control, autonomous driving control, or non-transport domains.
+  \item Studies not available in English or not accessible in full text.
+  \item Duplicate records across databases.
+\end{enumerate}
+
+
+
+\subsection{Selection Process}
+\label{sec:lr-selection}
+
+The selection followed a three-phase pipeline consistent with PRISMA 2020:
+
+\begin{enumerate}
+  \item \textbf{Identification:} Records retrieved from database searches were combined and duplicates removed.
+  \item \textbf{Screening:} Titles and abstracts were screened against the inclusion and exclusion criteria. Records that clearly fell outside scope were excluded.
+  \item \textbf{Eligibility:} Full texts of remaining records were assessed. Studies meeting all inclusion criteria and none of the exclusion criteria were included in the final review.
+\end{enumerate}
+
+
+% \begin{figure}[ht]
+%   \centering
+%   % \includegraphics[width=0.7\linewidth]{figures/fig_prisma_flow}
+%   \caption{PRISMA 2020 flow diagram showing records identified, screened,
+%   and included.}
+%   \label{fig:prisma-flow}
+% \end{figure}
+
+
+
+
+
+
+
+
+
+\section{Results and Comparative Analysis}
+\label{sec:lr-results}
+
+Table~\ref{tab:lr-comparison} provides a comparative overview of the reviewed studies across key dimensions relevant to this dissertation. The table highlights that no existing work combines all four characteristics that define the contribution of this dissertation: (1)~deep RL, (2)~mixed passenger-and-parcel demand, (3)~dynamic/stochastic environment, and (4)~systematic reward-design analysis.
+
+\begin{table}[ht]
+  \centering
+  \small
+  \caption{Comparative analysis of reviewed studies across key research dimensions. RL = reinforcement learning; OR = operations research; P = passengers; F = freight/parcels; P+F = mixed.}
+  \label{tab:lr-comparison}
+  \begin{tabular}{lccccc}
+    \toprule
+    \textbf{Study} & \textbf{Method} & \textbf{Demand} &
+    \textbf{Dynamic} & \textbf{Multi-agent} & \textbf{Reward studied} \\
+    \midrule
+    Bello et al.\ (2017)     & DRL  & Single & No  & No  & No \\
+    Nazari et al.\ (2018)    & DRL  & Single & Yes & No  & No \\
+    Kool et al.\ (2019)      & DRL  & Single & No  & No  & No \\
+    Lin et al.\ (2018)       & DRL  & P      & Yes & Yes & No \\
+    Al-Abbasi et al.\ (2019) & DRL  & P      & Yes & No  & No \\
+    Joe \& Lau (2020)        & DRL  & F      & Yes & No  & No \\
+    Li et al.\ (2014)        & OR   & P+F    & No  & --  & -- \\
+    Mourad et al.\ (2019)    & Survey & P+F  & --  & --  & -- \\
+    Manchella et al.\ (2021) & DRL  & P+F    & Yes & Yes & No \\
+    Manchella et al.\ (2022) & DRL  & P+F    & Yes & No  & No \\
+    Ng et al.\ (1999)        & Theory & --   & --  & --  & Yes \\
+    Krakovna et al.\ (2020)  & Catalogue & -- & -- & -- & Yes \\
+    Ferreira (2026)          & DRL & P+F  & No  & No  & \textbf{Yes} \\
+    \midrule
+    \textbf{This dissertation} & \textbf{DRL} & \textbf{P+F} &
+    \textbf{Yes} & \textbf{No} & \textbf{Yes} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+
+
+\subsection{DRL for Vehicle Routing and Dispatch}
+\label{sec:lr-drl-routing}
+
+This subsection reviews the principal studies that apply deep reinforcement learning to vehicle routing and dispatch problems. The works are organized chronologically and span the evolution from early neural combinatorial optimization to modern multi-agent dispatch systems.
+
+\paragraph{Bello et al.\ (2017)~\citep{Bello2017}.}
+This seminal work introduced the idea of training a recurrent neural network with policy-gradient methods to solve the Traveling Salesman Problem (TSP). The agent learns to output a sequence of city visits that minimizes total tour length, trained entirely via the REINFORCE algorithm without any supervised labels. The key contribution is demonstrating that RL can produce near-optimal solutions for combinatorial optimization problems traditionally solved by exact or heuristic methods. However, the setting is static (all cities are known in advance), single-commodity (no demand heterogeneity), and the reward is simply the negative tour length, so reward-design questions do not arise.
+
+\paragraph{Nazari et al.\ (2018)~\citep{Nazari2018}.}
+Building on Bello et al., this study extends the attention-based encoder--decoder framework to the Vehicle Routing Problem (VRP) with capacity constraints. The agent learns to split demand across multiple routes while respecting vehicle capacity. Crucially, the authors introduce a dynamic variant where customer demands are revealed sequentially, demonstrating that RL naturally handles online decision-making. The reward remains a straightforward negative distance, and the demand is single-commodity. The work establishes the feasibility of RL for constrained routing but does not consider heterogeneous demand or co-modal operation.
+
+\paragraph{Kool et al.\ (2019)~\citep{Kool2019}.}
+This influential paper proposes the Attention Model, a transformer-based architecture that achieves state-of-the-art results on TSP, CVRP, and several other routing variants. Trained with REINFORCE and a greedy-rollout baseline, the model generalizes across instance sizes and outperforms many classical heuristics. The contribution is primarily architectural and algorithmic, the reward function is straightforward (negative tour cost) and the problem remains single-commodity and static. The work demonstrates the power of attention mechanisms for routing but does not address the reward-design or co-modal challenges central to this dissertation.
+
+\paragraph{Lin et al.\ (2018)~\citep{Lin2018}.}
+This study applies multi-agent deep reinforcement learning to large-scale taxi fleet management. Multiple agents (vehicles) learn dispatch policies simultaneously in a shared environment, using a mean-field approximation to handle the exponential state--action space. The reward function includes components for trip revenue and repositioning cost, but the design is treated as fixed and its effect on behavior is not analyzed. The work is relevant to this dissertation because it demonstrates RL-based dispatch under stochastic, dynamic demand, but it considers only passenger transport and does not investigate reward--behavior interactions.
+
+\paragraph{Al-Abbasi et al.\ (2019)~\citep{AlAbbasi2019}.}
+DeepPool proposes a deep Q-network (DQN) approach for ride-sharing dispatch that jointly optimizes matching, routing, and fleet re-balancing. The agent serves multiple passengers simultaneously, handling capacity constraints. The reward combines trip revenue, passenger waiting time, and vehicle utilization. While the reward is multi-objective, the authors do not study how changes to the reward structure affect learned behavior. The reward is designed once and treated as given. The problem remains passenger-only, without any freight component.
+
+\paragraph{Joe and Lau (2020)~\citep{Joe2020}.}
+This work applies deep reinforcement learning to the dynamic vehicle routing problem with stochastic customers, where requests arrive over time and must be served within specified intervals. The agent learns to accept or reject requests and to plan routes in real time. The contribution is demonstrating that RL handles the dynamic, stochastic nature of real-world routing. However, the setting is single-commodity, and reward design is not a focus of the study.
+
+\paragraph{Summary.}
+The DRL for routing literature demonstrates convincingly that learned policies can match or exceed classical heuristics on benchmark routing problems, and that RL naturally handles dynamic, stochastic demand. However, the works reviewed share two limitations: (1) they consider only single-commodity demand (either passengers or parcels, never both), and (2) they treat the reward function as a fixed engineering choice rather than an object of systematic study.
+
+
+
+\subsection{Co-Modal Transport and the Share-a-Ride Problem}
+\label{sec:lr-comodal}
+
+This subsection reviews studies that address the integration of passenger transport and parcel delivery into a shared fleet. The works span operations research (exact and heuristic methods) and the emerging application of reinforcement learning to co-modal dispatch.
+
+\paragraph{Li et al.\ (2014)~\citep{Li2014}.}
+This foundational paper introduces the Share-a-Ride Problem (SARP), which extends the dial-a-ride problem to include both passengers and parcels. Passengers have time windows and must be transported from origin to destination. Parcels are picked up at designated points and delivered to lockers. The problem is solved with an adaptive large neighborhood search heuristic. The key finding is that integrating passenger and freight flows reduces the number of vehicles required and lowers empty running. However, the formulation is static (all demand known in advance) and solved offline, making it inapplicable to dynamic, online settings.
+
+\paragraph{Mourad et al.\ (2019)~\citep{Mourad2019}.}
+This survey comprehensively reviews optimization approaches for shared mobility, including ride-sharing, car-sharing, and crowd-shipping. The authors identify the growing interest in integrating passenger and freight transport and classify existing methods by problem formulation, objective function, and solution approach. They note that most co-modal studies are static and deterministic, and call for research that addresses the dynamic, stochastic variant with learning-based methods which is the gap this dissertation targets.
+
+\paragraph{Manchella et al.\ (2021)~\citep{Manchella2021}.}
+FlexPool is among the first works to apply deep reinforcement learning to joint passenger and freight transportation. The authors propose a distributed DRL framework where multiple vehicle agents learn to simultaneously serve ride-hailing requests and parcel deliveries. The approach uses a model-free algorithm and demonstrates improved fleet utilization compared with passenger-only operation. However, the reward function is designed once and fixed. The relationship between reward structure and emergent behavior is not investigated. The focus is on scalability (multi-agent, large fleets) rather than on understanding the mechanisms by which reward shapes co-transport.
+
+\paragraph{Manchella et al.\ (2022)~\citep{Manchella2021b}.}
+Building on the FlexPool framework, this follow-up study (PassGoodPool) extends the DRL-based joint passenger and goods management to include pricing, matching, and route planning. The agent learns to coordinate fleet-level decisions across all three dimensions simultaneously. The reward balances platform revenue, service quality, and fleet efficiency. The contribution is practical (demonstrating DRL for co-modal fleet operations at scale), but the reward is treated as fixed and its structure is not systematically varied or ablated. The work does not address the reward--behavior decoupling phenomenon.
+
+\paragraph{Summary.}
+The co-modal transport literature establishes the potential of integrating passenger and freight flows and demonstrates that DRL is a viable approach for the dynamic, online variant of the problem. However, existing RL-based co-modal works uniformly treat the reward function as an engineering given rather than as a variable whose structure determines the character of the learned behavior. None of the reviewed studies performs a systematic reward-shaping analysis or establishes a causal link between reward design and co-transport behavior.
+
+
+
+\subsection{Reward Design in RL-Based Transport Systems}
+\label{sec:lr-reward-design}
+
+This subsection reviews the limited but growing body of work on reward design and specification gaming, with emphasis on transport and logistics applications. In addition to studies identified through the systematic search, two foundational works that predate the search window are included here for their theoretical significance to the problem studied in this dissertation.
+
+
+\paragraph{Ng et al.\ (1999)~\citep{Ng1999}.}
+This classic paper establishes the theoretical foundation for reward shaping in RL. The authors prove that adding a potential-based shaping function to the reward preserves the optimal policy of the original MDP. The result provides a principled way to accelerate learning without distorting behavior, provided the shaping function satisfies the potential condition. In practice, however, many real-world reward functions (including the load-conditioned penalties used in this dissertation) do not satisfy this condition, and no optimality guarantee applies.
+
+\paragraph{Krakovna et al.\ (2020)~\citep{Krakovna2020}.}
+This widely cited blog post and accompanying dataset catalogs dozens of examples of specification gaming across diverse RL domains. The authors demonstrate that agents routinely find strategies that maximize reward without fulfilling the designer's intent, a phenomenon they term the ``flip side of AI ingenuity.'' The examples range from video-game agents that exploit physics glitches to simulated robots that learn degenerate locomotion gaits. The work is domain-general and does not specifically address transport, but it provides the conceptual framework for the reward--behavior decoupling observed in this dissertation.
+
+\paragraph{Amodei et al.\ (2016)~\citep{Amodei2016}.}
+This influential paper catalogs concrete problems in AI safety, including reward hacking (where an agent finds unintended strategies that maximize reward without fulfilling the designer's objective). The analysis is broadly applicable and provides the intellectual foundation for understanding why a co-modal agent that maximizes return may adopt shielding or hoarding strategies rather than genuine co-transport.
+
+
+\paragraph{Ferreira (2026)~\citep{Ferreira2026}.}
+The preliminary study that precedes this dissertation provides empirical evidence of reward--behavior decoupling in a co-modal transport setting. Through a systematic sweep of 24 valid penalty configurations in a deterministic environment, the study identifies three qualitatively distinct behavioral regimes (passenger-shielding, parcel-hoarding, balanced co-modal) and demonstrates that the configuration with the highest training return is a degenerate failure mode, not the balanced regime. This finding motivates the extended analysis in the stochastic setting conducted in this dissertation.
+
+\paragraph{Summary.}
+The reward-design literature provides theoretical foundations (potential-based shaping) and empirical catalogs (specification gaming) but has not, to date, been applied in a systematic, causal manner to co-modal transport. The only study that directly addresses reward--behavior interactions in this domain is the preliminary work by the present author, which established the phenomenon in a controlled deterministic setting. The present dissertation extends this line of inquiry to a stochastic, congested environment and provides a causal mechanism (the flat-vs-tiered ablation) that the preliminary study did not.
+
+
+
+
+
+
+
+
+
+\section{Discussion and Gap Analysis}
+\label{sec:lr-discussion}
+
+The comparative analysis reveals three distinct bodies of literature that partially address the problem studied in this dissertation, but none that fully encompasses it.
+
+\paragraph{DRL for routing is mature but single-commodity.}
+The deep RL community has convincingly demonstrated that learned policies can solve combinatorial routing problems at scale, handling dynamic demand, capacity constraints, and time windows. However, the reviewed works overwhelmingly consider a single type of demand (either passengers or parcels) and treat the reward function as a fixed design choice. No study in this strand systematically varies the reward structure or analyses the relationship between reward and behavior.
+
+\paragraph{Co-modality is established but static.}
+The operations-research community has formalized the Share-a-Ride Problem and demonstrated the economic and environmental benefits of integrating passenger and freight flows. However, these formulations assume full knowledge of demand in advance and are solved offline with exact or metaheuristic methods. The transition to dynamic, online settings, where decisions must be made under uncertainty as requests arrive remains an open challenge.
+
+\paragraph{Reward design is theorized but not applied to co-modal transport.}
+The reward-shaping literature provides a theoretical framework (potential-based shaping) and empirical evidence (specification gaming) that reward structure critically determines agent behavior. Yet this insight has not been systematically applied to co-modal transport. The only study that directly investigates reward--behavior interactions in this domain is the preliminary work by the present author~\citep{Ferreira2026}, which was limited to a deterministic environment and did not establish a causal mechanism.
+
+\paragraph{The gap.}
+The specific gap that this dissertation fills is the absence of a study that simultaneously:
+\begin{enumerate}
+  \item Uses deep reinforcement learning for co-modal (passenger + parcel) transport;
+  \item Operates in a dynamic, stochastic, congested environment;
+  \item Systematically analyses the relationship between reward structure and learned behavior;
+  \item Establishes, through a controlled ablation, a causal link between reward design and the emergence of co-transport behavior.
+\end{enumerate}
+
+No existing work in the reviewed literature satisfies all four conditions. This dissertation addresses this gap by extending the deterministic reward-shaping analysis of~\citep{Ferreira2026} to a stochastic, traffic-congested urban grid, introducing non-learning baselines for rigorous comparison, and providing the first causal demonstration (via the flat-vs-tiered penalty ablation) that load-conditioned reward structure is the mechanism behind integrated co-transport behavior.
+
+
+
+
+
+
+
+
+
+\section{Summary}
+\label{sec:lr-summary}
+
+This chapter has systematically reviewed the literature at the intersection of deep reinforcement learning, co-modal urban transport, and reward design. The review identified a clear research gap, that while DRL has been successfully applied to vehicle routing and co-modal dispatch, and while the reward-design literature acknowledges the risk of specification gaming, no existing work provides a causal analysis of how reward structure shapes co-transport behavior in a dynamic, stochastic setting.
+
+The methodology presented in the next chapter is designed specifically to address this gap: a stochastic, congested grid environment with slot-recycled demand, a load-conditioned reward whose structure is the principal variable of study, non-learning baselines that establish rigorous comparison, and a controlled ablation that isolates the causal mechanism.

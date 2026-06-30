@@ -1,0 +1,481 @@
+% \chapter{Mais um Capítulo}\label{chap:chap4}
+
+\chapter{Methodology}
+\label{chap:methodology}
+
+This chapter describes the methodological approach followed to study how the design of a reward function shapes the behavior learned by a single reinforcement-learning agent in a co-modal transport setting. The problem is first formalized as a Markov Decision Process (Section~\ref{sec:mdp}). The simulation environment is then presented in two stages: an initial deterministic formulation, used to study reward shaping in isolation, and a stochastic extension that introduces continuous demand and urban congestion (Section~\ref{sec:environment}). The observation and action spaces are detailed in Section~\ref{sec:obs-action}, followed by the reward function that lies at the center of this work (Section~\ref{sec:reward}). Finally, the learning algorithm (Section~\ref{sec:ppo}), the baseline policies used for comparison (Section~\ref{sec:baselines}), and the evaluation methodology (Section~\ref{sec:eval-method}) are described.
+
+
+
+\section{Problem Formulation as a Markov Decision Process}
+\label{sec:mdp}
+
+The task of controlling a single vehicle that serves both passengers and parcels is formulated as a sequential decision-making problem. At each decision step, the vehicle observes the current state of the city, selects a movement action, and receives a scalar reward that reflects the operational value of the resulting outcome. This formulation is naturally mapped onto a Markov Decision Process (MDP), the standard framework for reinforcement learning~\citep{Sutton2018} as illustrated in Figure~\ref{fig:mdp-loop}.
+
+An MDP is defined by the tuple $(\mathcal{S}, \mathcal{A}, P, R, \gamma)$, where $\mathcal{S}$ is the set of states, $\mathcal{A}$ is the set of actions, $P(s' \mid s, a)$ is the probability of transitioning to the state $s'$ after taking action $a$ in the state $s$, $R(s, a)$ is the reward function, and $\gamma \in [0, 1)$ is a discount factor that weights the importance of future rewards relative to immediate ones. The agent acts according to a policy $\pi(a \mid s)$, a mapping from states to a probability distribution over actions. The objective is to find a policy $\pi^{*}$ that maximizes the expected discounted return,
+%
+\begin{equation}
+  \pi^{*} = \arg\max_{\pi} \; \mathbb{E}_{\pi}
+  \left[ \sum_{t=0}^{T} \gamma^{t} \, R(s_t, a_t) \right],
+  \label{eq:objective}
+\end{equation}
+%
+where $t$ indexes the decision steps within an episode of horizon $T$.
+
+In the present work, the components of the tuple are instantiated as follows. The state $s_t$ encodes the position of the vehicle, the status of every pending passenger and parcel request, and a representation of the road network and its precise composition is given in Section~\ref{sec:obs-action}. The action $a_t$ corresponds to the movement of the vehicle on the grid, with the collection and delivery of requests handled automatically upon arrival at the relevant location, as detailed in Section~\ref{sec:obs-action}. The reward $R(s_t, a_t)$ combines the value of completed deliveries with the operating cost of movement, and is the main objective of the study of this dissertation (Section~\ref{sec:reward}). The transition function $P$ is deterministic in the initial formulation and stochastic in the extended environment, where new requests appear probabilistically over time (Section~\ref{sec:environment}).
+
+A central property of the MDP framework is the Markov assumption, which states that the next state depends only on the current state and action, and not on the history of states that preceded it. The observation provided to the agent is therefore designed to be self-contained, exposing at each step all the information required to act without reference to past observations. The discount factor $\gamma$ is set to $0.99$ throughout this work, a value that favors long-horizon planning and is appropriate for the continuous-shift episodes described in Section~\ref{sec:environment}, in which the consequences of a positioning decision may only be realized many steps later. 
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.85\linewidth]{_images/fig_mdp_loop}
+  \caption{The agent--environment interaction loop of the Markov Decision Process. At each step the agent selects an action, the environment transitions to a new state, and a scalar reward is returned.}
+  \label{fig:mdp-loop}
+\end{figure}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+\section{Environment Design}
+\label{sec:environment}
+
+The simulation environment models a stylized city as a two-dimensional grid on which a single vehicle serves transport demand. The environment was developed in two stages that reflect the methodological progression of this work. The first stage, described in Section~\ref{sec:env-deterministic}, is a deterministic formulation with a fixed set of requests that isolates the question of reward design from the confounding effects of randomness and was used in the preliminary study that preceded this dissertation. The second stage, described in Sections~\ref{sec:env-grid}--\ref{sec:env-shift}, extends the formulation into a stochastic operating system that incorporates urban congestion and demand that arrive over time and that constitutes the main environment used in the experiments of Chapter~\ref{chap:results}. Both stages share the same spatial representation, the same passenger and parcel semantics, and the same automatic collection-and-delivery mechanism, however, they differ in how demand is generated and in how an episode ends.
+
+
+
+\subsection{Deterministic Formulation}
+\label{sec:env-deterministic}
+
+In the deterministic formulation the city is represented by a square grid of side $N$, and a fixed number of passengers and parcels are placed in random, non-overlapping cells at the start of each episode. Each passenger is defined by an origin cell, where the passenger waits, and a destination cell, where the passenger must be delivered. Each parcel is defined by an origin locker and a destination locker. The vehicle begins in a random cell and must serve every request before the episode ends. Because the set of requests is fixed and known at reset, and because no new demand appears during the episode, the transition function is deterministic: given a state and an action, the successor state is fully determined.
+
+This formulation was deliberately kept simple in order to study the effect of the reward function in isolation. With no stochasticity in the arrival of demand, any difference in the behavior learned by the agent can be attributed to the structure of the reward rather than to the dynamics of the environment. The deterministic environment therefore served as a controlled testbed for the reward-shaping study reported in Section~\ref{sec:results-reward-sweep}, in which the relationship between numerical reward and operational behavior was first observed. An episode in this formulation ends when all passengers and all packages have been delivered, or when a fixed step limit is reached, whichever occurs first. The urban congestion model described in Section~\ref{sec:env-grid} was introduced within this deterministic stage, as a first step towards spatial realism, before any stochasticity was added. It is therefore a feature shared by both the deterministic and stochastic formulations, and only the generation of demand and the termination of episodes distinguish the two.
+
+It should be noted that the delivery payouts used in the preliminary study differ slightly from those adopted in the stochastic system: the deterministic formulation awarded $10$ for a parcel delivery, whereas the stochastic environment awards $15$, reflecting a recalibration of the reward structure after the initial study was completed.
+
+
+
+\subsection{The Urban Grid and Traffic Impedance}
+\label{sec:env-grid}
+
+Both formulations represent the city as a grid enriched with a model of urban congestion. The congestion model was first added to the deterministic environment and then carried unchanged to the stochastic one. The city is a grid of sides $N$ (set to $N = 10$ in the main experiments), in which each cell carries a traffic multiplier that represents the time cost of moving through it. There are three levels of congestion: ordinary streets, with a multiplier of one; moderately congested cross-streets, with a multiplier of two; and heavily congested main avenues, with a multiplier of three. The multiplier does not prevent movement, but instead determines how much simulated time a move through the cell consumes, as described in Section~\ref{sec:env-shift}. Figure~\ref{fig:env-grid} shows a representative snapshot.
+
+The congested cells are arranged to mimic the arterial structure of a real city instead of being scattered at random. Main avenues are placed as vertical corridors at regular intervals across the grid, and cross-streets are placed as horizontal corridors at the same spacing, so that the two sets of corridors intersect at the busiest junctions. Concretely, congested corridors are located every five cells, producing a repeating arterial pattern that scales consistently to grids of different sizes. This design introduces a spatial structure that the agent can, in principle, learn to exploit, for example, by routing around heavily congested avenues when carrying time-sensitive demand, and it makes the cost of travel depend on where the vehicle moves and not only on how far.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.65\linewidth]{_images/fig_env_grid}
+  \caption{A representative snapshot of the $10 \times 10$ grid environment. Orange shading marks main avenues (traffic multiplier $\times 3$); yellow marks cross-streets ($\times 2$); unshaded cells are clear roads ($\times 1$). \textbf{U}~=~vehicle, \textbf{P}~=~passenger waiting, \textbf{X}~=~passenger destination, \textbf{L}~=~parcel locker (origin), \textbf{D}~=~parcel drop-off.}
+  \label{fig:env-grid}
+\end{figure}
+
+
+The grid is bounded, so movements that would take the vehicle beyond an edge leave its position unchanged, while still consuming the time associated with the attempted move. This treatment of boundaries keeps the action space uniform across all cells, avoiding the need for action masking depending on position, and ensures that the agent experiences a consistent cost for every action it selects.
+
+Although the grid side is a free parameter of the environment, the value $N = 10$ adopted in the main experiments is the result of a deliberate trade-off. During the development of this work, a larger city of side $N = 20$ was explored, with the aim of increasing spatial realism and lengthening the trips the vehicle must plan. This larger grid quadruples the number of cells and correspondingly enlarges the traffic component of the observation, which made training substantially slower and the resulting policies markedly less consistent across runs: convergence was unreliable within a practical training budget, and the variance between independently trained models was high. Because the contribution of this dissertation concerns the structure of the reward and the behavior it induces, rather than the raw scale of the environment, the $10 \times 10$ grid was retained as the setting in which policies converge reliably and comparisons between reward designs are not confounded by training instability. The extension to larger and more realistic city sizes is identified as a direction for future work in Chapter~\ref{chap:conclusions}.
+
+
+
+\subsection{Stochastic Demand: Spawning and Slot Recycling}
+\label{sec:env-demand}
+
+The defining feature of the extended environment is that demand is not fixed, but arrives stochastically throughout the episode. Demand is organized into a fixed number of slots, one set for passengers and one set for parcels, where each slot is a container that is either empty or occupied by an active request. At every simulated step, each empty slot may generate a new request with a fixed probability per-step. This probability is set at $0.02$ for passenger slots and $0.10$ for parcel slots in the main experiments, reflecting that parcel demand is more frequent and more tolerant of delay than passenger demand. When a slot generates a request, an origin and a destination cell are drawn at random for it, and the slot becomes active.
+
+When a request is completed, its slot is released and becomes available to generate new demand in subsequent steps as illustrated in Figure~\ref{fig:demand-lifecycle}. This slot-recycling mechanism allows the environment to maintain a continuous flow of requests from a bounded representation. The number of slots caps the amount of simultaneously active demand, which keeps the observation fixed in size, while recycling ensures that the vehicle is never starved of work. The number of slots therefore controls the instantaneous complexity of the scene rather than the total volume of demand served over an episode. In the main experiments two passenger slots and two parcel slots are used, a configuration dense enough to create meaningful competition between the two types of demand without producing an intractable observation.
+
+The use of a fixed per-step spawning probability makes the arrival of demand a memoryless process, consistent with the Markov assumption: whether a new request appears depends only on the current occupancy of the slots and not on the history of past arrivals. It also makes the total demand experienced in an episode a random quantity, which is included in the evaluation methodology by reporting the delivery rates relative to the demand that actually appeared, rather than absolute counts alone (Section~\ref{sec:eval-method}).
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.90\linewidth]{_images/fig_demand_lifecycle}
+  \caption{Life cycle of a demand slot. After spawning at probability $p$ per step, a request transitions through waiting, collection, and delivery before the slot is recycled to allow new demand to appear.}
+  \label{fig:demand-lifecycle}
+\end{figure}
+
+
+
+
+\subsection{Passengers and Parcels}
+\label{sec:env-entities}
+
+The two types of demand share a common life cycle, but differ in their operational semantics. A passenger is an active request that waits at its origin until the vehicle arrives, at which point the passenger is collected and carried until the vehicle reaches the passenger's destination, where the passenger is delivered, and the slot is released. A parcel follows the same cycle between an origin locker and a destination locker, modeling a locker-to-locker delivery service in which goods are collected from an automated cabinet and deposited at another.
+
+The two types differ in one important respect that reflects their real-world counterparts. The vehicle may carry at most one passenger at a time, capturing the exclusivity of a ride-hailing trip, while it may carry several parcels simultaneously, capturing the fact that small goods can share the available load space. This asymmetry is what makes co-transport interesting, as the vehicle can accumulate parcels and deliver them along the route it follows to serve a passenger, filling the spare capacity that would otherwise be wasted. The collection and delivery of both types are handled automatically: whenever the vehicle occupies a cell that coincides with the origin or destination of an active request, the corresponding collection or delivery is triggered without requiring a dedicated action, subject to the one-passenger constraint. This design keeps the action space focused on the spatial control problem, which is the difficult part of the task, while removing the need for the agent to learn explicit interaction actions.
+
+
+
+\subsection{Continuous-Shift Episodes and Time}
+\label{sec:env-shift}
+
+In contrast to the deterministic formulation, where an episode ends once all requests are served, the stochastic environment models a continuously operating work shift of fixed duration. An episode does not end early upon serving the current demand. Instead, it runs until a fixed budget of simulated time has elapsed, after which it is truncated. This design reflects the reality of a driver who works for a shift of bounded length and is repeatedly presented with new demand, and it shifts the agent's objective from clearing the board as fast as possible to maximizing the value extracted over a fixed working period.
+
+Simulated time advances in coupling with the traffic model described in Section~\ref{sec:env-grid}. Each move consumes a number of time units equal to the traffic multiplier of the cell in which the vehicle moves, so a move through a heavily congested avenue advances the clock three times as much as a move through an ordinary street. The shift budget is expressed in these time units and set to $300$ in the main experiments. Because congested moves consume the budget faster, the agent faces an implicit pressure to use its time efficiently, and the spatial structure of congestion acquires a direct economic meaning so that the time spent in traffic is time that cannot be spent serving demand. The waiting time experienced by pending requests is measured on the same clock, which becomes relevant when time-based service constraints are introduced in Section~\ref{sec:reward-human}.
+
+
+\begin{table}[ht]
+  \centering
+  \caption{Environment parameters used in the main experiments.}
+  \label{tab:env-params}
+  \begin{tabular}{lll}
+    \toprule
+    \textbf{Parameter} & \textbf{Symbol} & \textbf{Value} \\
+    \midrule
+    Grid side                       & $N$            & $10$ \\
+    Passenger slots                 & --             & $2$  \\
+    Parcel slots                    & --             & $2$  \\
+    Passenger spawn probability     & --             & $0.02$ per step \\
+    Parcel spawn probability        & --             & $0.10$ per step \\
+    Shift duration (time budget)    & $T$            & $300$ time units \\
+    Traffic multiplier (street)     & --             & $1$ \\
+    Traffic multiplier (cross-street) & --           & $2$ \\
+    Traffic multiplier (avenue)     & --             & $3$ \\
+    Maximum passengers on board     & --             & $1$ \\
+    Maximum parcels on board        & --             & unlimited \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+\section{Observation and Action Spaces}
+\label{sec:obs-action}
+
+\subsection{Observation Space}
+\label{sec:observation}
+
+At each step, the agent receives an observation that summarizes the complete state of the city in a vector of fixed-length real values, normalized to the unit interval $[0, 1]$. The fixed length is essential because although the amount of active demand varies over time as requests appear and are served, the neural network that represents the policy requires an input of constant dimension. This is achieved through the slot mechanism of Section~\ref{sec:env-demand}, which caps the number of requests simultaneously represented.
+
+The observation is assembled from three groups of features. The first group encodes the position of the vehicle as two coordinates, each divided by $N - 1$ so that the values fall into $[0, 1]$. The second group describes the passenger slots: each slot contributes its origin and destination coordinates (four values), a binary flag indicating whether the slot is active, a binary flag indicating whether the passenger is currently on board, and a binary flag indicating whether the request has been delivered. The third group describes the parcel slots using the same seven-value layout. When a slot is inactive, all its features are set to zero, which provides the network with an unambiguous signal that the slot carries no demand and should be ignored.
+
+Finally, the observation includes a flattened representation of the traffic grid, in which every cell contributes its congestion multiplier normalized by its maximum value. Exposing the full congestion map allows the policy to take into account the spatial structure of the city when choosing where to move, rather than discovering it implicitly through the time consumed by each step. For the main configuration of a $10 \times 10$ grid with two passenger slots and two parcel slots, the observation comprises two positional values, twenty-eight values for the four slots, and one hundred values for the traffic grid, giving a total of one hundred and thirty dimensions. The composition of the observation vector is summarized in Table~\ref{tab:obs-space}.
+
+
+\begin{table}[ht]
+  \centering
+  \caption{Composition of the observation vector for the main configuration
+  ($10 \times 10$ grid, two passenger slots, two parcel slots).}
+  \label{tab:obs-space}
+  \begin{tabular}{llc}
+    \toprule
+    \textbf{Component} & \textbf{Layout} & \textbf{Dimensions} \\
+    \midrule
+    Vehicle position      & $x, y$                      & $2$   \\
+    Passenger slots ($2$) & origin, destination, active, on board, delivered & $2 \times 7 = 14$ \\
+    Parcel slots ($2$)    & origin, destination, active, on board, delivered & $2 \times 7 = 14$ \\
+    Traffic grid          & one multiplier per cell      & $100$ \\
+    \midrule
+    \textbf{Total}        &                                           & $\mathbf{130}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+When the time-based service constraints of Section~\ref{sec:reward-human} are enabled, each slot is augmented with one additional feature that expresses the urgency of its request, raising the layout per slot to eight values and the total observation to one hundred and thirty-four dimensions.
+
+
+
+\subsection{Action Space}
+\label{sec:action}
+
+The action space is deliberately compact and consists of four discrete movements: up, down, left, and right. At each step, the agent selects one of these four actions, and the vehicle attempts to move one cell in the chosen direction. A move that crosses the boundary of the grid leaves the vehicle in place, as described in Section~\ref{sec:env-grid}. Restricting the action space to pure movement keeps the decision problem focused on navigation and routing, which is where the difficulty of co-modal control resides.
+
+The collection and delivery of demand are not actions but automatic consequences of the vehicle's position, as introduced in Section~\ref{sec:env-entities}. Whenever the vehicle occupies the origin cell of an active, uncollected request, that request is collected, subject to the constraint that at most one passenger may be on board at any time. Whenever the vehicle occupies the destination cell of a request it is carrying, that request is delivered, and its slot is released. Delegating these interactions to the environment removes a class of trivial but error-prone decisions from the agent, such as selecting an explicit ``collect'' action at exactly the right cell, and concentrates the learning effort on the spatial policy. The consequences of this design choice, and in particular its interaction with the reward function, are examined in Section~\ref{sec:reward}.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+\section{Reward Function Design}
+\label{sec:reward}
+
+The reward function is the central object of study in this dissertation. It is the only channel through which the designer communicates the desired behavior to the agent, and yet the agent optimizes the reward it is given rather than the intention behind it. A poorly structured reward can be maximized by strategies that score well numerically while being operationally undesirable, a phenomenon known as specification gaming or reward hacking~\citep{Krakovna2020}. In a co-modal setting the risk is acute because the reward must reconcile several objectives at once: serving passengers, delivering parcels, and using the vehicle efficiently. This section describes the components of the reward function and the reasoning behind their structure and introduces the load-conditioned design whose causal role is examined experimentally in Chapter~\ref{chap:results}.
+
+The total reward received at a step is the sum of two contributions: a sparse delivery reward granted when a request is completed and a dense step penalty charged on every move. Formally, the reward at step $t$ is
+%
+\begin{equation}
+  R(s_t, a_t) \;=\; \underbrace{r^{\text{deliver}}_t}_{\text{sparse}}
+  \;+\; \underbrace{c_t \cdot m_t}_{\text{dense step penalty}},
+  \label{eq:reward-total}
+\end{equation}
+%
+where $r^{\text{deliver}}_t$ is the value of any deliveries completed in step $t$, $c_t$ is the penalty for the base step determined by the load currently carried, and $m_t$ is the traffic multiplier of the cell entered in step $t$ as shown in Figure~\ref{fig:reward-flow}..
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.90\linewidth]{_images/fig_reward_flow}
+  \caption{Per-step reward computation. Each move contributes a delivery bonus (if a request is completed), a step penalty conditioned on the load state multiplied by the traffic multiplier, and an expiry penalty if time-based constraints are active.}
+  \label{fig:reward-flow}
+\end{figure}
+
+
+
+\subsection{Delivery Rewards}
+\label{sec:reward-delivery}
+
+A positive reward is granted each time a request reaches its destination. The delivery of a passenger yields a reward of $20$, and the delivery of a parcel yields a reward of $15$. No reward is granted for collection alone. Picking up a passenger or a parcel does not produce immediate return, so the agent is only rewarded for completing a service and not merely for beginning one. This choice avoids a degenerate incentive in which the agent repeatedly collects demand without delivering it.
+
+The relative magnitude of the two delivery rewards encodes the priority of passengers over parcels. A passenger is worth more than a parcel and occupies the single on-board passenger position exclusively, so the agent is encouraged to treat passenger service as the primary source of value, while parcels constitute a secondary stream that can be served alongside it. The absolute magnitudes are large relative to the per-step penalty, so that completing a delivery dominates the cost of the moves required to achieve it. This keeps delivery the principal driver of the return while leaving the step penalty free to shape how deliveries are accomplished, which is the subject of the next subsection.
+
+
+
+\subsection{Load-Conditioned Step Penalties}
+\label{sec:reward-tiered}
+
+Every move incurs a negative penalty, which represents the operating cost of driving and creates pressure to act efficiently rather than wander. The distinctive feature of the design adopted here is that this penalty is not constant but is conditioned on the load the vehicle is carrying. Three levels are defined: a move made while the vehicle is empty incurs the largest penalty, $-0.40$; a move made while carrying parcels but no passenger incurs an intermediate penalty, $-0.20$; and a move made while carrying a passenger incurs the smallest penalty, $-0.10$. The penalty is further multiplied by the traffic multiplier of the cell entered, as shown in Equation~\ref{eq:reward-total}, so moving through congestion is more costly than moving through an ordinary street, and costly moves made while empty are the most penalized of all.
+
+The rationale for this tiered structure is to make the state of being empty expensive and the state of being productively loaded cheap, so that the agent is drawn towards configurations in which the vehicle is doing useful work. Because carrying a passenger is the cheapest state to move in, the agent is encouraged to collect a waiting passenger promptly and to remain engaged in passenger service. Because carrying parcels is cheaper than running empty, the agent is encouraged to pick up parcels and keep them on board rather than travel with spare capacity, which is precisely the co-transport behavior the system is intended to elicit.
+
+This design embodies a deliberate hypothesis, namely that the gradient between the load levels, and not merely the existence of a penalty, is what produces integrated co-transport. The hypothesis is examined directly in Chapter~\ref{chap:results} through an ablation in which the tiered penalty is replaced by a single flat penalty of $-0.20$ applied to every move regardless of load, while all other elements of the environment and the training procedure are held fixed. Comparing the behavior learned under the two penalty schemes isolates the causal contribution of the load-conditioned structure, as opposed to the incidental effect of penalizing movement at all.
+
+It is important to note that a tiered penalty also introduces a risk that is itself instructive. Because being loaded is cheaper than being empty, an agent could in principle learn to collect a parcel and then retain it indefinitely, using it as a means of reducing its movement cost rather than as something to be delivered. Such behavior would raise the numerical reward while defeating the operational purpose of the system, and is a concrete instance of the reward--behavior decoupling that motivates this work. The conditions under which this degenerate strategy emerges and the design responses that discourage it are analyzed in Chapter~\ref{chap:results} where we observe that the very mechanism that encourages co-transport must be calibrated with care to avoid encouraging hoarding.
+
+
+
+\subsection{Human-Centric Service Constraints}
+\label{sec:reward-human}
+
+The reward components described so far assume that demand waits indefinitely and that a collected request may be carried for any length of time. To increase the realism of the system and study how time pressure shapes the learned policy, the environment can optionally enforce two time-based service constraints. These constraints are defined here as part of the environment specification, and the experiments that evaluate their effect are reported in Section~\ref{sec:results-patience}.
+
+The first constraint is passenger patience. A waiting passenger who is not collected within a fixed number of time units cancels the request and abandons the system. Cancellation releases the slot and applies a penalty of $-10$, half the value of a successful passenger delivery, so that losing a passenger is costly but not catastrophic. The patience limit is set to $30$ time units, measured on the same clock that governs traffic and the shift budget, so that a passenger left unattended while the vehicle attends to other demand is eventually lost. This constraint introduces genuine urgency into passenger service so that the agent must not only decide whether to serve a passenger, but also how soon.
+
+The second constraint is a parcel carry deadline. Once a parcel has been collected, it must be delivered within a fixed number of time units, after which it expires, its slot is released, and a penalty of $-5$ is applied. The deadline is set to $80$ time units, a value calibrated to be generous relative to the time required to cross the grid yet tight enough to discourage indefinite retention. This constraint directly counteracts the hoarding strategy described in Section~\ref{sec:reward-tiered}: a parcel can no longer be carried as a permanent cost-reduction device, because holding it too long incurs a penalty and frees no value. Parcels are not subject to a waiting limit at their locker, reflecting the assumption that a parcel deposited in an automated cabinet is content to wait until a vehicle is able to collect it.
+
+When these constraints are active, the observation is augmented with an urgency feature for each slot, as anticipated in Section~\ref{sec:observation}. For a waiting passenger, the feature expresses the fraction of the patience window already elapsed, and for a carried parcel it expresses the fraction of the carry deadline already consumed. In both cases, the value approaches one as the request nears expiration. Exposing urgency in the observation gives the policy the information it needs to prioritize requests that are close to being lost, and allows the experiments of Section~\ref{sec:results-patience} to assess whether the agent learns to act on that information.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+\section{Learning Algorithm}
+\label{sec:ppo}
+
+The control policy is learned with Proximal Policy Optimization (PPO), a policy-gradient algorithm that has become a standard choice for discrete-action control problems due to its stability and robustness to hyperparameter choices~\citep{Schulman2017}. PPO belongs to the family of actor--critic methods, in which two functions are learned jointly: an actor, which represents the policy $\pi_\theta(a \mid s)$ and selects actions, and a critic, which estimates the value $V_\phi(s)$ of a state and provides a baseline against which actions are judged. The agent improves its policy by repeatedly collecting experience under the current policy and then performing several optimization steps on the data collected.
+
+The defining feature of PPO is the clipped surrogate objective, which constrains how far the updated policy may move from the policy that generated the data. Writing $\rho_t(\theta) = \pi_\theta(a_t \mid s_t) / \pi_{\theta_{\text{old}}}(a_t \mid s_t)$ for the probability ratio between the new and old policies, and $\hat{A}_t$ for the estimated advantage of the action taken, the objective maximized by PPO is
+%
+\begin{equation}
+  L(\theta) = \mathbb{E}_t \left[
+    \min\!\left(
+      \rho_t(\theta)\,\hat{A}_t,\;
+      \operatorname{clip}\!\big(\rho_t(\theta),\, 1-\epsilon,\, 1+\epsilon\big)\,\hat{A}_t
+    \right)
+  \right],
+  \label{eq:ppo-clip}
+\end{equation}
+%
+where $\epsilon$ is a small clipping parameter. The clipping discourages updates that would change the policy too abruptly, which is the main source of PPO's training stability: an action whose probability ratio strays outside the interval $[1-\epsilon, 1+\epsilon]$ no longer contributes additional gradient, removing the incentive for destructively large updates. The advantage $\hat{A}_t$ is estimated using generalized advantage estimation, which trades off bias and variance in the advantage signal.
+
+
+
+\subsection{Policy and Value Network}
+\label{sec:network}
+
+The actor and the critic are represented by a multilayer perceptron with two hidden layers of five hundred and twelve units each, applied to the flat observation vector described in Section~\ref{sec:observation}. A fully-connected architecture is appropriate here because the observation is already a compact, hand-designed feature vector rather than raw spatial input. The structure of the city is conveyed explicitly through the normalized coordinates and the flattened traffic map, so the network is not required to extract spatial features from pixels. The actor terminates in a softmax over the four movement actions, producing a probability distribution from which actions are sampled during training and from which the most probable action is taken during deterministic evaluation. The critic ends with a single scalar that estimates the value of the observed state.
+
+
+
+\subsection{Training Configuration}
+\label{sec:training-config}
+
+Training proceeds by collecting experience from a large number of environment instances running in parallel and then updating the network on the aggregated data. Sixty-four environment instances are run in parallel, which de-correlates the experience used for each update and substantially increases throughput on the available hardware. Experience is gathered in rollouts of four thousand and ninety-six steps per environment before each round of optimization, and each round performs ten epochs of mini-batch updates with a mini-batch size of one thousand and twenty-four. The policy is optimized with a learning rate of $3 \times 10^{-4}$, a discount factor $\gamma = 0.99$, and an entropy coefficient of $0.01$ that adds a small bonus to maintain a stochastic policy and thus sustains exploration throughout the training. These values are summarized in Table~\ref{tab:ppo-hparams}.
+
+\begin{table}[ht]
+  \centering
+  \caption{PPO hyperparameters used for training.}
+  \label{tab:ppo-hparams}
+  \begin{tabular}{ll}
+    \toprule
+    \textbf{Hyperparameter} & \textbf{Value} \\
+    \midrule
+    Policy architecture        & MLP, two hidden layers of $512$ units \\
+    Parallel environments      & $64$ \\
+    Rollout length (per env)   & $4096$ steps \\
+    Optimization epochs        & $10$ \\
+    Mini-batch size             & $1024$ \\
+    Learning rate              & $3 \times 10^{-4}$ \\
+    Discount factor $\gamma$   & $0.99$ \\
+    Entropy coefficient        & $0.01$ \\
+    Training budget            & $50$--$100$ million steps \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The total training budget depends on the difficulty of the scenario. The single-purpose scenarios in which the vehicle serves only passengers or only parcels, are trained for fifty million steps, which is sufficient for their returns to stabilize. The mixed scenario, in which both types of demand compete for the vehicle's attention, is trained for one hundred million steps, as the additional complexity of balancing the two streams requires a longer horizon to converge. Convergence is monitored during training by periodically evaluating the policy on a locked set of episodes and recording the mean episode return, and the best-performing checkpoint encountered during training is retained along the final model. The progression of returns over the course of training, and the point at which each scenario stabilizes, are reported in Chapter~\ref{chap:results}.
+
+A practical consequence of the continuous-shift design of Section~\ref{sec:env-shift} is worth noting. Because an episode never terminates early on success and always runs for the full shift budget, every episode contributes a comparable amount of experience, and the return is a direct measure of the value extracted over a fixed working period rather than of how quickly a fixed set of requests was cleared. This makes returns directly comparable across episodes and across policies, which simplifies both training monitoring and the evaluation methodology described in Section~\ref{sec:eval-method}.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+\section{Baseline Policies}
+\label{sec:baselines}
+
+To judge whether the learned policy is genuinely competent, its performance must be placed in context with reference policies that do not require learning. Two baselines are used throughout this work. The first is a random policy, which establishes a lower bound on performance and confirms that the task is non-trivial. The second is a greedy heuristic, which represents the kind of sensible rule-based dispatching that a non-learning system might plausibly employ, and therefore constitutes the more demanding and more informative comparison. Both baselines act through exactly the same interface as the learned policy, observing the environment and selecting from the same four movement actions, so that any difference in performance is attributable to the decision-making and not to a difference in capabilities.
+
+
+
+\subsection{Random Policy}
+\label{sec:baseline-random}
+
+The random policy selects one of the four movement actions uniformly at random at every step, completely ignoring the observation. It serves as a floor against which all other policies are measured. Because collection and delivery are automatic, a random walker will occasionally drift onto an origin or destination cell and complete a request by chance, so the random policy achieves a non-zero but very low level of service. Its purpose is to quantify how much of the performance of the other policies is due to deliberate decision-making rather than to the mechanics of the environment and to verify that the environment does not reward aimless movement.
+
+
+
+\subsection{Greedy Nearest-Task Heuristic}
+\label{sec:baseline-greedy}
+
+The greedy heuristic embodies a rule-based dispatching strategy. At every step it identifies the most appropriate outstanding task and moves one cell towards it, choosing the direction that most reduces the Manhattan distance to the target. Unlike the learned policy, which acts from the normalized observation vector, the greedy heuristic reads the positions of the requests directly from the environment, giving it perfect, noise-free access to the state, which makes this a strong baseline.
+
+Tasks are prioritized according to a fixed ordering that reflects the value structure of the problem. The highest priority is to deliver a passenger who is already on board, so that a passenger is never carried further than necessary. Next, collect a waiting passenger, since passengers are the most valuable and time-sensitive demand. After that is to deliver a parcel that is already on board and the lowest is to collect a waiting parcel from its locker. Within a given priority level, the ties are broken by choosing the nearest target in Manhattan distance. This ordering encodes the same passenger-first preference that the delivery rewards express and produces coherent, purposeful behavior.
+
+A deliberate decision was made to keep the greedy heuristic patience-blind, so it does not consult the urgency features introduced in Section~\ref{sec:reward-human}, and it follows the same fixed priority ordering whether or not time-based constraints are active. This choice keeps the baseline simple and interpretable, and it sharpens the comparison with the learned policy. If the learned policy is to demonstrate value beyond sensible routing, it must do so precisely in the situations the greedy heuristic ignores, such as prioritizing a passenger who is about to cancel or a parcel that is about to expire. The greedy heuristic therefore serves not only as a performance reference but as a behavioral contrast.
+
+It should be emphasized that the greedy heuristic is myopic in the sense that it optimizes only the immediate next task and never reasons about the longer-term consequences of its choices. It does not plan to bundle a parcel collection into a passenger trip, nor does it reposition the vehicle in anticipation of future demand. Each decision is taken with respect to the current set of unfinished tasks alone. This myopia is the principal conceptual difference between the heuristic and the learned policy, and the experiments of Chapter~\ref{chap:results} are designed to reveal where it matters and where it does not.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+\section{Evaluation Methodology}
+\label{sec:eval-method}
+
+A policy is evaluated by running it for a fixed number of complete shifts and recording, for each shift, a comprehensive set of measurements. Unless otherwise stated, every policy is evaluated over one hundred independent episodes, each initialized with a distinct random seed so that the policies under comparison encounter the same sequence of demand realizations. The evaluation is conducted with the policy acting deterministically, selecting its most probable action rather than sampling, so that the reported behavior reflects the policy the agent has settled upon. The measurements are grouped into three families: domain metrics (describe operational behavior), economic and environmental metrics (translate behavior into monetary and emissions terms) and the statistical procedures used to compare policies. Each family is described in turn.
+
+
+
+\subsection{Domain Metrics}
+\label{sec:metrics-domain}
+
+The domain metrics characterize what the policy does in operational terms, independently of the reward it accumulates. Because demand arrives stochastically, the volume of requests that appears in a shift is itself a random quantity, so service is reported both as absolute throughput and as a rate relative to the demand that actually appeared.
+
+\emph{Throughput} is the number of passengers and the number of parcels delivered per shift. \emph{Delivery rate} is the proportion of the demand that appeared during the shift that was successfully served, reported separately for passengers and parcels and computed only over episodes in which demand of the relevant type actually arrived, so that the rate is well defined. These two views are complementary, as throughput measures the absolute work done, while the rate measures the fraction of demand satisfied.
+
+Several additional metrics characterize the quality and efficiency of the service. The \emph{empty-driving ratio} is the fraction of travel time in which the vehicle carries neither a passenger nor a parcel. It is the principal indicator of wasted capacity and a direct measure of the inefficiency that co-transport is intended to reduce. The \emph{passenger waiting time} is the number of time units that a passenger waits between appearing and being collected. The \emph{detour factor} compares the time a request spends on board with the shortest possible time for its trip, expressed as a multiple of the direct distance. A detour factor of one indicates a direct trip, while larger values indicate that the request was carried along a longer route. The detour factor is of particular interest for parcels, because a parcel that is bundled into a passenger's journey will exhibit a large detour, making this metric a direct behavioral signature of co-transport. When time-based constraints are active, two further metrics are reported: the \emph{cancellation rate} of passengers who abandoned the system before being collected and the \emph{expiry rate} of parcels that exceeded their carry deadline.
+
+
+
+\subsection{Economic and Environmental Model}
+\label{sec:metrics-economic}
+
+To express the operational behavior in terms that a fleet operator and a city planner would recognize, a simple economic and environmental model is applied to the recorded shifts. This model is used purely for reporting and does not enter the reward signal that the agent optimizes. It is applied after the fact to the evaluation episodes, so that the values it assumes can be revised without retraining.
+
+Revenue is generated by completed deliveries. Each delivered passenger yields a fare composed of a fixed base component of $5.0$ plus a distance component of $1.0$ per unit of trip distance, reflecting the structure of real ride-hailing tariffs, while each delivered parcel yields a flat fee of $6.0$, smaller than a typical passenger fare. Against this revenue, an operating cost of $0.3$ per tile traveled is charged, representing fuel and wear, and the difference between revenue and operating cost defines the profit per shift. The fare and cost values were chosen so that a dedicated single-purpose service operates close to break-even, which avoids overstating the advantage of co-modal operation. The benefit reported in Chapter~\ref{chap:results} arises from the structure of the behavior rather than from an arbitrarily favorable choice of tariff.
+
+The environmental cost is approximated by the total distance traveled, measured in grid tiles, which serves as a proxy for fuel consumption and the associated greenhouse-gas emissions. The key environmental indicator is emissions per delivery, the total distance traveled in a shift divided by the number of deliveries completed, which captures the environmental efficiency of the service: a policy that delivers more while traveling less is both cheaper and cleaner. This per-delivery normalization is essential for a fair comparison, because it relates the environmental cost to the useful work performed rather than to the raw distance, and it underlies the comparison between mixed and dedicated operation in Chapter~\ref{chap:results}. A summary of the economic and environmental parameters is given in Table~\ref{tab:econ-params}.
+
+\begin{table}[ht]
+  \centering
+  \caption{Parameters of the economic and environmental model. These values are
+  applied post hoc for reporting and do not affect the reward signal used during
+  training.}
+  \label{tab:econ-params}
+  \begin{tabular}{ll}
+    \toprule
+    \textbf{Parameter} & \textbf{Value} \\
+    \midrule
+    Passenger base fare           & $5.0$ \\
+    Passenger fare per unit distance & $1.0$ \\
+    Parcel flat fee               & $6.0$ \\
+    Operating cost per tile       & $0.3$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+
+
+\subsection{Statistical Methodology}
+\label{sec:metrics-stats}
+
+Because each policy is evaluated over a finite sample of stochastic episodes, differences in mean performance must be assessed for statistical significance rather than taken at face value. Three complementary procedures are used to this end, and they are applied to every pairwise comparison between policies reported in Chapter~\ref{chap:results}.
+
+First, the uncertainty in each reported mean is quantified by a \emph{bootstrap confidence interval}. The distribution of the mean is estimated by resampling the episode results with replacement ten thousand times, and the $2.5$th and $97.5$th percentiles of the resampled means define a ninety-five per  cent confidence interval. This procedure makes no assumption about the shape of the underlying distribution, which is appropriate given the skew that can arise in episode returns.
+
+Second, the difference between two policies is tested for significance with a \emph{paired test}. Because the policies under comparison are evaluated on the same set of seeds, their results are naturally paired episode by episode, and a paired $t$-test on the per-episode differences is used to obtain a $p$-value. A non-parametric \emph{Mann--Whitney $U$ test} is reported alongside it as a robustness check that does not rely on the assumption of normally distributed differences. Agreement between the two tests provides confidence that the conclusion does not depend on distributional assumptions.
+
+Third, because statistical significance does not by itself convey the magnitude of a difference, the \emph{effect size} is reported using Cohen's $d$, the difference in means expressed in units of the pooled standard deviation. By convention, values around $0.2$, $0.5$, and $0.8$ are interpreted as small, medium, and large effects respectively. Reporting the effect size alongside the $p$-value distinguishes differences that are merely detectable from those that are operationally substantial, a distinction that proves important in Chapter~\ref{chap:results}, where a statistically significant difference in one scenario coexists with a negligible effect size in another.

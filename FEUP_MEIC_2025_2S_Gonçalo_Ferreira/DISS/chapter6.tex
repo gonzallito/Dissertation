@@ -1,0 +1,79 @@
+\chapter{Conclusions}
+\label{chap:conclusions}
+
+This chapter concludes the dissertation by summarizing its main contributions, formally revisiting each research question in the light of the evidence
+gathered, and identifying the limitations and directions for future work that arise from the findings.
+
+
+
+\section{Main Contributions}
+\label{sec:contributions}
+
+The work presented in this dissertation makes the following contributions to the intersection of deep reinforcement learning and urban co-modal transport:
+
+\begin{enumerate}
+  \item \textbf{Reward--behavior decoupling.} Through a systematic reward-shaping sweep in a deterministic environment, this work demonstrated that cumulative return is        not a reliable proxy for operational behavior in co-modal settings as the policy that maximizes return is not necessarily the policy that behaves correctly. This         finding, first reported in~\citep{Ferreira2026}, is confirmed and extended in the stochastic setting.
+
+  \item \textbf{Causal identification of the co-transport mechanism.} A controlled ablation showed that removing the load-conditioned gradient from the step penalty, while     leaving a penalty of the same nominal magnitude in place, eliminates the integrated co-transport behavior without affecting delivery rates. This establishes that the     tiered penalty structure is the cause of co-transport, not merely a correlate.
+
+  \item \textbf{System-level quantification of co-modal value.} A single mixed-purpose vehicle, controlled by the learned policy, delivers $32.4\%$ more per vehicle than       the average vehicle in a dedicated two-vehicle fleet, while driving empty $29.1\%$ of the time (versus $55.1\%$ for the dedicated fleet), emitting $12.7\%$ less per      delivery, and generating substantially higher profit.
+
+  \item \textbf{Behavioral signature of co-transport.} The parcel detour factor nearly doubles when moving from a dedicated parcels scenario ($155\%$) to the mixed             scenario ($279\%$), providing a direct, measurable fingerprint of parcels being bundled into passenger routes. The passenger detour remains comparatively direct          ($58\%$), confirming that the policy preserves the quality of the premium service while using the flexible cargo to fill spare capacity.
+
+  \item \textbf{Identification of method limits under time pressure.} The patience experiments revealed that, under competing time-based service constraints, a single          agent trained with a standard policy-gradient algorithm and a compact network tends to specialize in the more valuable demand stream rather than mastering joint          scheduling. This marks a concrete boundary of the approach and motivates the future-work directions below.
+\end{enumerate}
+
+
+
+\section{Addressing the Research Questions}
+\label{sec:rqs-revisited}
+
+\paragraph{RQ1 --- Reward design (mechanism).}
+The structure of the reward function governs the behavior a single DRL agent learns in a precise and demonstrable way. The relative sizes of the load-conditioned step penalties select among qualitatively distinct behavioral regimes (shielding, hoarding, balanced co-modal), and the existence of a gradient between load states is what separates integrated co-transport from a flat, errand-by-errand policy. Reward maximization alone is an unreliable guide to good behavior as the regime with the highest return is one of the two failure modes, while the balanced regime earns the lowest.
+
+\paragraph{RQ2 --- Viability and competitiveness.}
+A single-agent DRL policy can serve combined passenger and parcel demand under stochastic, congested conditions. It decisively beats a random baseline everywhere (all comparisons significant at $p < 0.01$ with large effect sizes) and significantly outperforms a strong greedy nearest-task heuristic in the two single-purpose scenarios (people and parcels). In the dense mixed scenario, PPO matches the heuristic in return (difference not significant, $p = 0.50$, negligible effect size), but achieves that return through a fundamentally different, more efficient routing strategy.
+
+\paragraph{RQ3 --- System-level benefit.}
+Co-modal operation delivers genuine system-level benefit concentrated in per-vehicle efficiency. One mixed vehicle completes $13.09$ deliveries per shift, against $9.88$ per vehicle in the dedicated fleet ($+32.4\%$). Its empty-driving ratio is $29.1\%$ versus $55.1\%$, its emissions per delivery are $12.7\%$ lower, and it generates more total profit than the two dedicated vehicles combined, using half the resources.
+
+\paragraph{RQ4 --- Human-centric constraints.}
+Time-based service constraints (passenger patience, parcel carry deadlines) inject realism and trade-offs but also make the task markedly harder. Under tight, competing deadlines, the agent converges to a passenger-specialist strategy, achieving high passenger service ($88\%$) but low parcel delivery ($28\%$). This tendency is structural rather than an artifact of any single parameter as relaxing passenger patience from 30 to 50 ticks reduces cancellations to near zero but barely moves the parcel delivery rate.
+
+
+
+\section{Limitations}
+\label{sec:limitations}
+
+The findings of this work are subject to the following limitations:
+
+\begin{itemize}
+  \item \textbf{Scale and abstraction.} The experiments were conducted on a $10 \times 10$ grid with a single vehicle and two slots per demand type. While sufficient to        exhibit the behaviors of interest, this remains a stylized abstraction. The extension to larger grids and real-world road networks was explored ($20 \times 20$) but      proved unreliable within a practical training budget.
+
+  \item \textbf{Single agent.} The formulation models one vehicle in isolation. The coordination problems that arise when multiple co-modal vehicles share a city are           outside its scope.
+
+  \item \textbf{Economic model.} The fare and cost parameters are deliberately simple and calibrated so that dedicated operation sits near break-even. The direction of the     profit and emissions results is robust to this choice, but their precise magnitudes are illustrative rather than predictive.
+
+  \item \textbf{Single training seed.} Each reported policy is the product of a single training run. The confidence intervals capture evaluation variability but not inter-     run variability, which the deterministic sweep suggested can be appreciable.
+
+  \item \textbf{Policy architecture.} A standard two-layer MLP was used throughout. More expressive architectures were not explored and might alleviate the limitations         observed under time pressure.
+\end{itemize}
+
+
+
+\section{Future Work}
+\label{sec:futurework}
+
+The limitations above motivate several directions for future research:
+
+\begin{enumerate}
+  \item \textbf{Scaling to realistic environments.} Extending the grid to realistic city sizes (e.g., $50 \times 50$ or beyond), with non-uniform traffic patterns, demand      hot-spots, and multiple vehicle types, would test whether the co-transport mechanism transfers to more complex settings.
+
+  \item \textbf{Multi-agent coordination.} Deploying a fleet of co-modal vehicles, each controlled by an independent or cooperative policy, raises new questions about          territory partitioning, demand competition, and emergent coordination that a single-agent formulation cannot address.
+
+  \item \textbf{Richer policy architectures.} Attention-based or graph-neural architectures might enable the agent to reason more effectively about urgency, spatial            structure, and multi-hop parcel routing, potentially overcoming the specialization observed in the patience experiments.
+
+  \item \textbf{Curriculum learning for time constraints.} Introducing patience and deadlines gradually during training, rather than from the start, may allow the agent to     first master the basic co-transport skill and then adapt to time pressure without retreating into specialization.
+
+  \item \textbf{Real-world validation.} Partnering with a ride-hailing or logistics operator to test the approach on real demand traces and road networks would be the          ultimate validation of the co-modal concept.
+\end{enumerate}

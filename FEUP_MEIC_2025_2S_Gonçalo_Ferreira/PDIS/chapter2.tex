@@ -1,0 +1,346 @@
+\chapter{Literature Review} \label{chap:lr}
+
+A systematic literature review is conducted employing the PRISMA methodology (Preferred Reporting Items for Systematic Reviews and Meta-Analyses), a robust and standardized approach for synthesizing scholarly research. This methodical framework enables the identification, screening, and analysis of relevant literature, ensuring comprehensive coverage of the field of balancing passenger and goods transport in urban logistics through Multiagent Reinforcement Learning (MARL).
+
+PRISMA's structured approach is particularly critical in a field as dynamic as MARL applied to urban mobility. This domain encompasses a diverse array of methodologies and paradigms that require an integrated understanding. By rigorously applying this methodology, this review not only consolidates the current state of knowledge, but also systematically identifies gaps and outlines future directions crucial to the advancement of the discipline.
+
+
+
+\section{Research Domain}
+
+The evolution of research that addresses urban mobility and logistics integration is driven by challenges such as rapid urbanization, the exponential growth of e-commerce, and the under utilization of public transit infrastructure. These pressing issues demand innovative frameworks that reconcile passenger and goods transport within shared systems.
+
+This Literature Review focuses on three pivotal areas:
+
+\begin{itemize}
+    \item \textbf{Multiagent Reinforcement Learning (MARL)}: 
+    This branch of reinforcement learning deals with environments comprising multiple autonomous agents that interact and learn policies to optimize shared or individual objectives. MARL’s capacity to handle decentralized decision-making and complex dynamic systems makes it indispensable for urban mobility applications.
+    
+    \item \textbf{Urban Transport Systems}:
+    The operation of public transport networks and their potential for logistics integration are critical to improving efficiency, reducing congestion, and minimizing environmental impacts.
+    
+    \item \textbf{Shared Resource Allocation}:
+    Exploiting residual capacity in public transport systems for goods delivery represents a strategic avenue to maximize resource utilization. Balancing competing objectives—such as passenger comfort and delivery efficiency—is central to this endeavor.
+\end{itemize}
+
+By examining these domains, this review aims to uncover methodologies and tools capable of harmonizing the conflicting demands of passenger satisfaction and logistics performance through MARL-based approaches. The insights gleaned from this analysis will inform the design of adaptive and scalable systems tailored to urban contexts.
+
+
+
+\section{Identification Phase}\label{sec:dialecto}
+
+To construct a comprehensive dataset of relevant studies, searches were conducted across prominent digital repositories, including IEEE Xplore, SCOPUS, ScienceDirect, Clarivate Web of Science, and ACM Digital Library. These platforms collectively offer a vast reservoir of peer-reviewed articles and conference proceedings in the fields of computing, engineering, and urban systems.
+
+\begin{table}[h!]
+\centering
+\caption{Search Strings Definition}
+\label{tab:search-queries}
+\begin{tabular}{|l|p{0.8\textwidth}|}
+\hline
+\textbf{Query} & \textbf{Search String} \\ \hline
+QS1 & ("Multiagent Reinforcement Learning" OR "MARL") AND ("Urban Transport" OR "Logistics Optimization") \\ \hline
+QS2 & ("Reward Functions" AND "Reinforcement Learning") AND ("Multi-Objective Optimization") \\ \hline
+QS3 & ("Deep Reinforcement Learning" OR "Distributed Reinforcement Learning") AND ("Urban Mobility" OR "City Logistics") \\ \hline
+QS4 & ("Multiagent Systems" OR "Agent-Based Modeling") AND ("Urban Transport" OR "Shared Logistics") \\ \hline
+\end{tabular}
+\end{table}
+
+This targeted approach ensured the inclusion of studies that address the intersection of MARL, shared transport systems, and logistics optimization, allowing a comprehensive exploration of the field.
+
+
+
+\subsection{Refinement Process} \label{batik} 
+
+Due to the elevated number of documents resulting from the search in ScienceDirect library (1529) compared to the others, it was decided to remove it from the chosen platforms, as the results may not be as accurate as intended.
+
+The results were imported into the reference management system "EndNote" for ease of use.
+
+From this final set of search queries, considering all digital libraries except ScienceDirect, a total of 769 papers were retrieved. The number of results for each library is schematized in Table \ref{tab:2.2-search-results}.
+
+
+
+\begin{table}[h!]
+\centering
+\caption{Search strings results per digital library.}
+\label{tab:2.2-search-results}
+\begin{tabular}{|l|c|c|c|c|c|c|}
+\hline
+\textbf{Query} & \textbf{IEEE} & \textbf{Scopus} & \textbf{Clarivate} & \textbf{ACM} & \textbf{Total} \\ \hline
+QS1 & 3 & 5 & 2 & 12 & 22 \\ \hline
+QS2 & 13 & 90 & 9 & 150 & 262 \\ \hline
+QS3 & 104 & 116 & 74 & 108 & 402 \\ \hline
+QS4 & 12 & 42 & 8 & 21 & 83 \\ \hline
+\textbf{Total} & 132 & 253 & 122 & 281 & 769 \\ \hline
+\end{tabular}
+\end{table}
+
+
+
+\section{Screening Phase}
+
+The screening phase applied rigorous inclusion and exclusion criteria to refine the initial dataset and isolate relevant high-quality studies. This phase underscored the importance of systematically curating the literature that aligns with the objectives of the review.
+
+
+\subsection{Inclusion and Exclusion Criteria} \label{batik} 
+
+A total of 769 articles were identified during the initial phase of the review process. To ensure the relevance of the selected studies to this research, the establishment of well-defined inclusion criteria was paramount. The collected papers underwent a rigorous twelve-phase selection process, guided by the inclusion and exclusion criteria detailed in Table \ref{tab:2.3-inclusion-exclusion}.
+
+
+
+\begin{table}[h!]
+\centering
+\caption{Inclusion and exclusion criteria for the literature review.}
+\label{tab:2.3-inclusion-exclusion}
+\begin{tabular}{|l|p{0.8\textwidth}|}
+\hline
+\textbf{Phases} & \textbf{Inclusion/Exclusion Criteria} \\ \hline
+1 & Search engine results after executing queries. \\ \hline
+2 & Studies published from 2018 onward to capture recent advancements. \\ \hline
+3 & Full-text access available for review. \\ \hline
+4 & Studies published in English. \\ \hline
+5 & Research focused on MARL applications in transport systems or logistics, emphasizing multi-objective optimization. \\ \hline
+6 & Exclusion of studies unrelated to MARL or those addressing only single-agent reinforcement learning. \\ \hline
+7 & Papers presenting experimental results, case studies, or validated simulations involving resource allocation, reward shaping, or dynamic system optimization. \\ \hline
+8 & Removal of duplicate entries identified through the use of reference management tools. \\ \hline
+9 & Exclusion of retracted publications or incomplete work-in-progress studies. \\ \hline
+10 & Papers published in peer-reviewed journals, conferences, or as book chapters. \\ \hline
+11 & Exclusion of non-academic content such as editorials, tutorials, or opinion pieces. \\ \hline
+\end{tabular}
+\end{table}
+
+
+
+
+
+\subsection{Remove Duplicates} \label{batik} 
+
+The identification of duplicate entries was conducted through the functionalities provided by "EndNote", employing a structured, multiphase approach to ensure precision. 
+
+The process consisted of three distinct phases: first, matching based on authors, publication year, title, and reference type; second, performing an exact match of the Digital Object Identifier (DOI); and third, applying a partial match criterion on the title. These phases were designed to account for inconsistencies and variations in title or author notation that arise from the export functionalities of different search engines. 
+
+This meticulous approach yielded a final dataset comprising 584 unique papers, with 185 entries identified and excluded as duplicates. 
+
+
+
+
+\subsection{Screened Records} \label{batik} 
+
+The screening phase applied rigorous inclusion and exclusion criteria defined in Table \ref{tab:2.3-inclusion-exclusion} to refine the initial dataset and isolate relevant high-quality studies. This phase underscored the importance of systematically curating the literature that aligns with the review’s objectives.
+
+The titles and abstracts were meticulously reviewed to verify alignment with the research domain. This process culminated in a focused dataset that ensured relevance and methodological rigor. This process results in the exclusion of 527 records, remaining 57 papers.
+
+
+
+\section{Eligibility Phase}
+
+In the next phase of the PRISMA methodology, attention turns to the eligibility stage for the remaining 57 papers. This critical step involves a thorough evaluation, using predefined inclusion and exclusion criteria to determine the relevance of each article to the research objectives. This process ensures a systematic and transparent selection of papers that align with the study's goals, upholding the methodological rigor prescribed by PRISMA.
+
+\subsection{Full-text Access} \label{batik} 
+
+Access to the full text of the selected studies was secured, enabling in-depth evaluation of their methodologies, findings, and contextual relevance. Studies that did not meet the inclusion criteria upon full-text review were excluded, further refining the dataset.
+
+The initial stage of this phase involves retrieving PDFs for the included records using "EndNote"'s "full-text search" functionality. This tool successfully located all 57 PDFs.
+
+\subsection{Data Collection} \label{batik} 
+
+At this stage, the key information to be extracted from the selected papers was identified to simplify and support the subsequent data analysis. 
+
+\subsection{Selected Records} \label{batik} 
+
+This stage involves a comprehensive analysis of the full text of the records, organized in descending order by year. This process includes summarizing the primary objectives and contributions of each record and determining their relevance to the ongoing work.
+
+
+
+\begin{table}[h!]
+\centering
+\caption{Research purpose description for the studies published in 2019.}
+\label{tab:research-purpose-2019}
+\begin{tabular}{|l|p{0.6\textwidth}|p{0.2\textwidth}|}
+\hline
+\textbf{Reference} & \textbf{Research Purpose} & \textbf{Approach/Domain} \\ \hline
+\cite{kn:maske:2019} & Introduces a scalable RL scheme for optimizing mixed vehicle traffic. & RL; Traffic Control \\ \hline
+\cite{kn:zhang:2019} & Develops a multi-agent learning environment for urban traffic optimization. & Multi-Agent RL; Traffic Optimization \\ \hline
+\end{tabular}
+\end{table}
+
+
+
+
+
+\begin{table}[h!]
+\centering
+\caption{Research purpose description for the studies published in 2020.}
+\label{tab:research-purpose-2020}
+\begin{tabular}{|l|p{0.6\textwidth}|p{0.2\textwidth}|}
+\hline
+\textbf{Reference} & \textbf{Research Purpose} & \textbf{Approach/Domain} \\ \hline
+\cite{kn:faqir:2020} & Proposes a deep Q-learning system for adaptive traffic light control. & Deep Q-Learning; Traffic Optimization \\ \hline
+\cite{kn:haliem:2020} & Presents a distributed RL model for ride-sharing with pricing mechanisms. & Distributed RL; Ride-Sharing \\ \hline
+\cite{kn:szoke:2020} & Develops a policy-gradient RL agent for vehicle control in dense highway traffic. & Policy Gradient RL; Highway Traffic \\ \hline
+\end{tabular}
+\end{table}
+
+
+
+
+
+
+\begin{table}[h!]
+\centering
+\caption{Research purpose description for the studies published in 2021.}
+\label{tab:research-purpose-2021}
+\begin{tabular}{|l|p{0.6\textwidth}|p{0.2\textwidth}|}
+\hline
+\textbf{Reference} & \textbf{Research Purpose} & \textbf{Approach/Domain} \\ \hline
+\cite{gammelli:2021} & Uses graph neural networks for autonomous mobility-on-demand systems. & Graph Neural Networks; Autonomous Mobility \\ \hline
+\cite{haliem:2021} & Presents a ride-sharing framework integrating matching, pricing, and dispatching. & Ride-Sharing Frameworks; Matching and Pricing \\ \hline
+\cite{hu:2021} & Proposes multi-objective optimization for balancing speed and comfort in autonomous driving. & Multi-Objective Optimization; Autonomous Driving \\ \hline
+\cite{liu:2021} & Develops constrained RL for adaptive multi-objective network congestion control. & Constrained RL; Congestion Control \\ \hline
+\cite{manchella:2021} & Introduces a distributed RL algorithm combining passengers and goods transport. & Distributed RL; Integrated Transport \\ \hline
+\cite{pholpol:2021} & Proposes a traffic congestion prediction system using VANET and deep RL. & VANET; Traffic Congestion Prediction \\ \hline
+\cite{shanmugasundaram:2021} & Uses double deep Q-networks for controlling traffic at varying flows. & Double Deep Q-Networks; Traffic Control \\ \hline
+\cite{sridhar:2021} & Proposes piecewise constant RL policies for congestion mitigation with human drivers. & Piecewise RL; Congestion Mitigation \\ \hline
+\end{tabular}
+\end{table}
+
+
+
+
+
+
+\begin{table}[h!]
+\centering
+\caption{Research purpose description for the studies published in 2022.}
+\label{tab:research-purpose-2022}
+\begin{tabular}{|l|p{0.6\textwidth}|p{0.2\textwidth}|}
+\hline
+\textbf{Reference} & \textbf{Research Purpose} & \textbf{Approach/Domain} \\ \hline
+\cite{arasteh:2022} & Proposes network-aware MARL for vehicle navigation problems. & Network-Aware MARL; Vehicle Navigation \\ \hline
+\cite{berahman:2022} & Develops multi-task DDPG for vehicle platoon control. & DDPG; Vehicle Platoon Control \\ \hline
+\cite{candare:2022} & Evaluates deep RL methods for intelligent traffic control. & Deep RL; Traffic Control \\ \hline
+\cite{d:2022} & Describes SUMO-based real-world map modeling for traffic simulations. & SUMO; Traffic Simulation \\ \hline
+\cite{jin:2022} & Proposes A*-assisted deep RL for collaborative path planning. & A*-Assisted Deep RL; Path Planning \\ \hline
+\cite{kesh:2022} & Reviews route prediction systems and ML applications in transportation. & ML; Route Prediction \\ \hline
+\cite{kozhevnikov:2022} & Introduces smart services ecosystems for cooperative ITS. & ITS; Smart Services \\ \hline
+\cite{li:2022} & Develops dynamic RL for ride-sharing vehicle dispatch. & Dynamic RL; Ride-Sharing Dispatch \\ \hline
+\cite{liu:2022} & Proposes RL with dynamic learning rates for real-time route guidance. & Dynamic Learning RL; Route Guidance \\ \hline
+\cite{naing:2022} & Uses LSTM-based DL models for traffic behavior simulation. & LSTM DL; Traffic Simulation \\ \hline
+\cite{sahba:2022} & Develops safety-aware RL strategies for autonomous vehicles at intersections. & Safety-Aware RL; Autonomous Vehicles \\ \hline
+\cite{wang:2022} & Proposes adaptive traffic-calming measures using deep RL. & Adaptive Traffic-Calming; Deep RL \\ \hline
+\cite{wei:2022} & Explores data-driven ITS applications for intelligent transportation. & Data-Driven ITS; Transportation \\ \hline
+\cite{wu:2022} & Introduces DL-based strategies for highway ramp merges. & DL; Highway Ramp Merge \\ \hline
+\cite{zhang:2022} & Uses intelligent video ingestion for real-time traffic monitoring. & Video Ingestion; Traffic Monitoring \\ \hline
+\cite{yao:2022} & Explores RL-based path planning for autonomous vehicles. & RL; Path Planning \\ \hline
+\cite{liang:2022} & Analyzes multi-agent traffic management using reinforcement learning. & Multi-Agent RL; Traffic Management \\ \hline
+\end{tabular}
+\end{table}
+
+
+
+
+
+
+\begin{table}[h!]
+\centering
+\caption{Research purpose description for the studies published in 2023.}
+\label{tab:research-purpose-2023}
+\begin{tabular}{|l|p{0.6\textwidth}|p{0.2\textwidth}|}
+\hline
+\textbf{Reference} & \textbf{Research Purpose} & \textbf{Approach/Domain} \\ \hline
+\cite{bastarianto:2023} & Reviews agent-based models in urban transportation and identifies research gaps. & Agent-Based Models; Urban Transportation \\ \hline
+\cite{gu:2023} & Develops deep Koopman model for freeway ramp metering control. & Deep Koopman Model; Ramp Metering \\ \hline
+\cite{huang:2023} & Proposes multi-objective 3D path planning using deep RL. & Deep RL; 3D Path Planning \\ \hline
+\cite{imran:2023} & Compares model predictive control and deep RL for traffic light control. & MPC and Deep RL; Traffic Light Control \\ \hline
+\cite{kavedia:2023} & Presents RL-based traffic control for urban intersections. & RL; Urban Traffic Control \\ \hline
+\cite{s:2023} & Introduces AI-driven traffic control systems for smart cities. & AI-Driven Systems; Smart Cities \\ \hline
+\cite{sachan:2023} & Proposes SDN-enabled quantized max-pressure TLC for intersection management. & SDN-Enabled TLC; Intersection Management \\ \hline
+\cite{su:2023} & Develops a dynamic route guidance system using deep RL. & Dynamic Guidance; Deep RL \\ \hline
+\cite{wang:2023} & Explores data-driven charging resource allocation in electric taxi networks. & Data-Driven Allocation; Electric Taxis \\ \hline
+\end{tabular}
+\end{table}
+
+
+
+
+
+\begin{table}[h!]
+\centering
+\caption{Research purpose description for the studies published in 2024.}
+\label{tab:research-purpose-2024}
+\begin{tabular}{|l|p{0.6\textwidth}|p{0.2\textwidth}|}
+\hline
+\textbf{Reference} & \textbf{Research Purpose} & \textbf{Approach/Domain} \\ \hline
+\cite{bi:2024} & Proposes a Type-2 fuzzy and deep RL approach for traffic light optimization. & Type-2 Fuzzy; Deep RL \\ \hline
+\cite{he:2024} & Explores reward function design in DRL for vehicle velocity control. & Reward Functions; Velocity Control \\ \hline
+\cite{kazmi:2024} & Combines DRL and healthcare devices for active traveling in smart cities. & DRL; Smart Healthcare Integration \\ \hline
+\cite{li:2024} & Proposes a cooperative MARL method for emergency CAV passage. & Cooperative MARL; Emergency Vehicles \\ \hline
+\cite{liu:2024} & Highlights recent advancements in large-scale intelligent transportation systems. & ITS; Large-Scale Systems \\ \hline
+\cite{liyanage:2024} & Evaluates the impacts of on-demand bus services using traffic simulation. & On-Demand Services; Traffic Simulation \\ \hline
+\cite{mistry:2024} & Enhances urban mobility with YOLO-based multi-type vehicle recognition. & YOLO; Vehicle Recognition \\ \hline
+\cite{priya:2024} & Proposes deep learning methods for traffic management in smart cities. & Deep Learning; Traffic Management \\ \hline
+\cite{rao:2024} & Uses DQN to optimize local urban traffic control systems. & DQN; Traffic Signal Optimization \\ \hline
+\cite{shi:2024} & Proposes adaptive route guidance models with DRL for complex networks. & Adaptive Routing; DRL \\ \hline
+\cite{tian:2024} & Combines evolutionary algorithms with MARL for multi-agent control tasks. & Evolutionary Algorithms; MARL \\ \hline
+\cite{wang:2024} & Uses AIoT to enhance vehicle-road cooperation with computational offloading. & AIoT; Vehicle-Road Cooperation \\ \hline
+\cite{xue:2024} & Proposes bidirectional Q-learning for multi-destination FANET routing. & Bidirectional Q-Learning; FANET Routing \\ \hline
+\cite{yao:2024} & Explores RL-based path planning for unmanned vehicles. & RL; Path Planning \\ \hline
+\cite{zhang:2024} & Surveys urban foundation models and their applications in smart cities. & Urban Models; Smart Cities \\ \hline
+\cite{zhang:2024_2} & Analyzes emergency evacuation factors using machine learning in urban rail systems. & ML; Urban Rail Evacuations \\ \hline
+\cite{shanmugam:2024} & Reviews integrated traffic management systems for urban areas. & Integrated Systems; Traffic Management \\ \hline
+\end{tabular}
+\end{table}
+
+
+
+
+
+\begin{table}[h!]
+\centering
+\caption{Research purpose description for the study published in 2025.}
+\label{tab:research-purpose-2025}
+\begin{tabular}{|l|p{0.6\textwidth}|p{0.2\textwidth}|}
+\hline
+\textbf{Reference} & \textbf{Research Purpose} & \textbf{Approach/Domain} \\ \hline
+\cite{faqir:2025} & Uses MARL with CTDE to optimize adaptive traffic signal control. & MARL; Adaptive Traffic Signals \\ \hline
+\end{tabular}
+\end{table}
+
+
+
+\FloatBarrier
+
+
+
+\section{Results and Discussion}
+
+Establishing a coherent connection between the selected records and the research questions of the study provides a solid foundation to analyze their relevance to the objectives outlined in Section ~\ref{sec:research-questions}.
+
+Some specific relevant studies that were found by other means, other than the results of the search queries from the public online libraries, were included in the references as they provide crucial information for the research.
+
+The dataset reveals significant advancements in using multi-agent reinforcement learning (MARL) for urban mobility optimization. Specifically, 57 records are analyzed, spanning themes such as traffic light optimization, autonomous vehicle control, and multi-modal transport systems.
+
+Autonomous Vehicle Control forms a critical trend, explored in 11 records. Key contributions include leveraging graph neural networks \cite{gammelli:2021}, safety-aware RL strategies \cite{sridhar:2021}, and hybrid evolutionary algorithms \cite{tian:2024} for dynamic decision-making in complex traffic environments. These approaches align with Research Questions 3 and 4, addressing challenges related to scalability, partial observability, and multi-objective optimization in autonomous systems \cite{hu:2021}.
+
+Multi-Modal Transport Systems are a recurring theme in 9 records, highlighting innovations in integrating passenger and goods transport through cooperative MARL frameworks and advanced route planning methods \cite{li:2024}. These studies align with Research Question 4 by exploring collaborative strategies for resource sharing and addressing trade-offs in multi-agent environments \cite{liyanage:2024}.
+
+The exploration of Data-Driven Optimization is evident in 13 records, emphasizing the role of machine learning (ML) and data analytics in enhancing intelligent transportation systems \cite{kesh:2022, gu:2023}. These studies include real-time traffic prediction \cite{zhang:2022}, adaptive route guidance \cite{shi:2024}, and efficient energy use in vehicle-road cooperation \cite{wang:2024}, addressing Research Questions 2 and 4.
+
+Emerging trends identified include the integration of AI with IoT for vehicle-road cooperation \cite{wang:2024}, the application of Type-2 fuzzy logic in RL frameworks for handling uncertainty \cite{bi:2024}, and the incorporation of healthcare metrics in transportation planning to promote active mobility in smart cities \cite{kazmi:2024}. These studies introduce novel perspectives, aligning with the hypothesis in Section 1.3 and paving the way for interdisciplinary applications.
+
+Notably, rigorous eligibility criteria were employed during the selection process to ensure that the records resonate with the study’s context, problem, and objectives. Key considerations included:
+
+- Evaluating whether the study introduced novel methods or significantly advanced existing frameworks.
+
+- Ensuring alignment with ongoing progress in the field.
+
+- Prioritizing recent contributions to reflect the latest advancements and viewpoints.
+
+By synthesizing insights from these records, this literature review underscores the pivotal role of RL and MARL in addressing urban transportation challenges. The findings not only validate the study’s hypothesis but also highlight the potential for future research to extend these frameworks to broader, more complex contexts, thereby advancing the field of urban mobility optimization.
+
+
+
+\section{Summary}
+
+This chapter reviews the application of reinforcement learning (RL) and multi-agent reinforcement learning (MARL) in addressing urban mobility challenges, focusing on optimizing dynamic and interconnected transportation systems. Using the PRISMA methodology, the review highlights key advancements in traffic efficiency, multi-modal logistics, and adaptive urban traffic control.
+
+The findings emphasize challenges such as partial observability, multi-objective reward design, and scalability, while showcasing innovative approaches like AIoT integration, predictive analytics, and healthcare-informed mobility planning. These insights underscore the potential of RL and MARL to enhance sustainability and livability in smart cities, laying a foundation for future research to address scalability and real-world implementation gaps.

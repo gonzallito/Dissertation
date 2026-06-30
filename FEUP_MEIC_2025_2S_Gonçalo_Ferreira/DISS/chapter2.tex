@@ -1,0 +1,132 @@
+\chapter{Background}
+\label{chap:background}
+
+This chapter introduces the theoretical and domain-specific foundations on which the work rests. Section~\ref{sec:rl} presents the reinforcement-learning framework and its central concepts. Section~\ref{sec:pg-ppo} describes policy-gradient methods and, in particular, the Proximal Policy Optimization algorithm used throughout the experiments. Section~\ref{sec:comodality} introduces urban co-modality, the Share-a-Ride Problem, and its connection to the broader Vehicle Routing Problem literature. Finally, Section~\ref{sec:reward-shaping-bg} discusses the reward-shaping problem and the phenomenon of specification gaming, which motivates the central research question of this dissertation.
+
+
+
+\section{Reinforcement Learning}
+\label{sec:rl}
+
+Reinforcement learning (RL) is a computational framework in which an agent learns to make sequential decisions by interacting with an environment and observing the consequences of its actions~\citep{Sutton2018}. Unlike supervised learning, which relies on a labeled dataset, RL operates through trial-and-error, so the agent selects actions, receives scalar rewards, and adapts its behavior to maximize the long-term cumulative reward.
+
+
+
+\subsection{Markov Decision Processes}
+\label{sec:mdp-bg}
+
+The standard mathematical formulation of an RL problem is the Markov Decision Process (MDP), defined by the tuple $(\mathcal{S}, \mathcal{A}, P, R, \gamma)$. $\mathcal{S}$ denotes the set of possible states; $\mathcal{A}$ is the set of actions available to the agent; $P(s' \mid s, a)$ is the transition function, giving the probability of reaching state $s'$ from state $s$ after taking action $a$; $R(s, a)$ is the reward function; and $\gamma \in [0, 1)$ is a discount factor that controls the relative importance of future versus immediate rewards~\citep{Sutton2018}.
+
+At each discrete time step $t$, the agent observes the current state $s_t$, selects an action $a_t$ according to a policy $\pi(a \mid s)$, transitions to a new state $s_{t+1}$, and receives a reward $r_{t+1}$. The objective is to find a policy $\pi^*$ that maximizes the expected discounted return:
+%
+\begin{equation}
+  G_t = \sum_{k=0}^{\infty} \gamma^k \, r_{t+k+1}.
+  \label{eq:return}
+\end{equation}
+%
+The Markov property states that the future depends only on the current state and action, and not on the history of states that preceded it. This property is what makes the MDP formulation tractable, as it permits value functions to be defined recursively.
+
+
+
+\subsection{Value Functions}
+\label{sec:value-functions}
+
+Two value functions are central to RL. The \emph{state-value function} $V^\pi(s)$ measures the expected return when starting in state $s$ and thereafter following policy $\pi$:
+%
+\begin{equation}
+  V^\pi(s) = \mathbb{E}_\pi \left[ G_t \mid s_t = s \right].
+  \label{eq:state-value}
+\end{equation}
+%
+The \emph{action-value function} $Q^\pi(s, a)$ measures the expected return when taking action $a$ in state $s$ and thereafter following $\pi$:
+%
+\begin{equation}
+  Q^\pi(s, a) = \mathbb{E}_\pi \left[ G_t \mid s_t = s,\, a_t = a \right].
+  \label{eq:action-value}
+\end{equation}
+%
+The difference $A^\pi(s, a) = Q^\pi(s, a) - V^\pi(s)$, known as the \emph{advantage function}, quantifies how much better or worse a particular action is compared with the average action under the current policy. The advantage is a key quantity in modern policy-gradient algorithms, including the one used in this work.
+
+
+
+\subsection{The Exploration--Exploitation Dilemma}
+\label{sec:explore-exploit}
+
+A fundamental challenge in RL is balancing exploration (trying new actions to discover potentially better strategies) with exploitation (using the currently-known best strategy to accumulate reward). An agent that exploits too aggressively may converge to a suboptimal policy, while one that explores too much may waste resources on unproductive actions. In practice, this trade-off is managed through mechanisms such as entropy bonuses, which encourage the policy to remain stochastic during training and thereby sustain exploration. The training configuration used in this dissertation employs an entropy coefficient for this purpose (Section~\ref{sec:training-config}).
+
+
+
+\section{Policy-Gradient Methods and PPO}
+\label{sec:pg-ppo}
+
+
+
+\subsection{Policy-Gradient Methods}
+\label{sec:pg-methods}
+
+Policy-gradient methods are a class of RL algorithms that optimize the policy directly by computing gradients of the expected return with respect to the policy parameters~\citep{Sutton2018}. Given a parameterized policy $\pi_\theta$, the policy-gradient theorem states that the gradient of the objective $J(\theta) = \mathbb{E}_{\pi_\theta}[G_0]$ is:
+%
+\begin{equation}
+  \nabla_\theta J(\theta) = \mathbb{E}_{\pi_\theta} \left[ \sum_{t=0}^{T} \nabla_\theta \log \pi_\theta(a_t \mid s_t) \, \hat{A}_t \right],
+  \label{eq:policy-gradient}
+\end{equation}
+%
+where $\hat{A}_t$ is an estimator of the advantage function at time $t$. Intuitively, the gradient increases the probability of actions whose advantage is positive (better than average) and decreases the probability of those whose advantage is negative.
+
+A difficulty with vanilla policy-gradient methods is that large updates to the policy parameters can destabilize training. If the policy changes too abruptly, the data collected under the old policy becomes a poor guide for the new one, leading to erratic performance. Several strategies have been proposed to constrain the size of policy updates, the most widely adopted of which is Proximal Policy Optimization.
+
+
+
+\subsection{Proximal Policy Optimization (PPO)}
+\label{sec:ppo-bg}
+
+Proximal Policy Optimization (PPO)~\citep{Schulman2017} stabilizes training by clipping the policy-ratio objective. Writing $\rho_t(\theta) = \pi_\theta(a_t \mid s_t) / \pi_{\theta_{\text{old}}}(a_t \mid s_t)$ for the probability ratio between the new and old policies, the PPO objective is:
+%
+\begin{equation}
+  L^{\text{CLIP}}(\theta) = \mathbb{E}_t \left[
+    \min\!\left(
+      \rho_t(\theta)\,\hat{A}_t,\;
+      \operatorname{clip}\!\big(\rho_t(\theta),\, 1-\epsilon,\, 1+\epsilon\big)
+      \,\hat{A}_t
+    \right)
+  \right],
+  \label{eq:ppo-objective}
+\end{equation}
+%
+where $\epsilon$ is a small hyperparameter (typically $0.1$--$0.2$) that controls the maximum change in the probability ratio. The clipping ensures that if an action's probability ratio strays outside the interval $[1-\epsilon, 1+\epsilon]$, it no longer contributes additional gradient, effectively removing the incentive for destructively large updates.
+
+PPO is widely adopted in both research and applied RL for several reasons. First, it achieves performance comparable to more complex trust-region methods while being simpler to implement. Second, its clipped objective makes it relatively insensitive to hyperparameter choices, which is important when the reward function itself is the object of study, as in this dissertation. Third, PPO scales well to vectorized environments, allowing training to proceed in parallel across multiple instances of the environment simultaneously.
+
+
+
+\section{Urban Co-Modality and the Share-a-Ride Problem}
+\label{sec:comodality}
+
+Urban co-modality refers to the integration of passenger transport and freight delivery into a single shared fleet~\citep{Li2014}. Rather than operating separate vehicle pools for people and goods, a co-modal system allows a vehicle currently serving passenger trips to also collect and deliver parcels along its route, exploiting the spare capacity that would otherwise be wasted as empty running.
+
+The concept is motivated by two empirical observations. First, ride-hailing vehicles spend a significant fraction of their operating time without a passenger on board, cruising or repositioning between trips~\citep{Cramer2016}. Second, last-mile parcel delivery is a rapidly growing segment of urban logistics whose vehicles often follow routes that overlap with passenger demand~\citep{Ranieri2018}. Combining the two demand streams into a single vehicle has the potential to reduce the total number of vehicles on the road, lower the share of empty running, and consequently decrease congestion and emissions.
+
+From an operations-research perspective, co-modal routing gives rise to the \emph{Share-a-Ride Problem} (SARP)~\citep{Li2014}, a variant of the classical Vehicle Routing Problem (VRP) that incorporates simultaneous passenger and parcel constraints. In its static form, the SARP is typically solved with exact or heuristic combinatorial methods. However, real-world ride-hailing and crowd-shipping platforms face a dynamic variant in which requests arrive stochastically over time and decisions must be made online. This dynamic, stochastic nature motivates the use of reinforcement learning, which learns dispatch and routing policies directly from interaction and adapts naturally to non-stationary demand~\citep{Nazari2018}.
+
+
+
+\section{Reward Shaping and Specification Gaming}
+\label{sec:reward-shaping-bg}
+
+In reinforcement learning, the reward function is the sole channel through which the designer communicates the desired behavior to the agent~\citep{Sutton2018}. Designing a reward function that reliably produces the intended behavior is therefore a fundamental engineering challenge. This challenge is often termed the \emph{reward-design problem} or, when the agent exploits unintended loopholes, \emph{specification gaming}.
+
+
+
+\subsection{Reward Shaping}
+\label{sec:shaping}
+
+Reward shaping refers to the practice of augmenting the environment's natural reward signal with additional terms that guide the agent towards desired behavior more quickly or more reliably~\citep{Ng1999}. A classical result due to Ng et al.\ shows that adding a potential-based shaping function preserves the optimal policy of the original MDP, provided the shaping function satisfies a specific structural condition. In practice, however, many real-world reward functions do not satisfy this condition, and the shaped reward may induce policies that maximize the numerical signal while violating the operational objective.
+
+
+
+\subsection{Specification Gaming}
+\label{sec:specgaming-bg}
+
+Specification gaming, sometimes called reward hacking, occurs when an agent finds a strategy that achieves high reward without fulfilling the designer's intent~\citep{Krakovna2020}. In co-modal transport, this manifests as the agent exploiting the load-conditioned step penalties: if carrying a passenger is the cheapest state per step, the agent may retain a passenger on board far beyond the optimal route in order to avoid the more expensive empty or parcel-only states. Conversely, if carrying parcels is nearly as cheap as carrying a passenger, the agent may hoard parcels indefinitely as a cost-reduction device. Both strategies yield high cumulative return while defeating the operational purpose of co-modal transport.
+
+The preliminary study that precedes this dissertation~\citep{Ferreira2026} provided empirical evidence that this decoupling between reward and behavior is not merely theoretical but arises systematically in a deterministic co-modal environment. The present work extends that analysis to a stochastic, congested setting and establishes, through a controlled ablation, that the tiered structure of the penalties is the causal mechanism behind the integrated co-transport behavior.

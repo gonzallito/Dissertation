@@ -478,8 +478,8 @@ def fig_patience_journey():
                 label="Parcel delivery rate")
     l, = ax2.plot(x, detour, color=C["accent"], marker="o", lw=2,
                   label="Parcel detour")
-    ax1.set_ylabel("Parcel delivery rate (\\%)", color=C["parcels"])
-    ax2.set_ylabel("Parcel detour (\\% extra)", color=C["accent"])
+    ax1.set_ylabel("Parcel delivery rate (%)", color=C["parcels"])
+    ax2.set_ylabel("Parcel detour (%) extra)", color=C["accent"])
     ax1.set_xticks(x); ax1.set_xticklabels(labels, fontsize=8)
     ax1.set_title("Parcel performance across the patience design iterations")
     ax1.set_ylim(0, 80)

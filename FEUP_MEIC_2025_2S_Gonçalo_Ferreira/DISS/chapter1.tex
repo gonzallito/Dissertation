@@ -1,0 +1,67 @@
+\chapter{Introduction}
+\label{chap:introduction}
+
+\section{Context and Motivation}
+\label{sec:context}
+
+Contemporary cities face a twofold pressure on their streets. On one side, the demand for personal mobility continues to grow, sustained by ride-hailing and taxi-like services that have become a structural component of urban transport~\citep{Tirachini2020}. On the other side, the rapid expansion of electronic commerce has turned last-mile parcel delivery into one of the fastest-growing and most costly segments of urban logistics~\citep{Ranieri2018}. These two flows of demand, people and goods, are typically served by separate fleets that operate in parallel, each contributing independently to congestion, energy consumption, and greenhouse-gas emissions.
+
+A defining inefficiency of passenger transport is the prevalence of empty running. Ride-hailing and taxi vehicles spend a substantial fraction of their operating time without a passenger on board, cruising between trips or waiting for the next request~\citep{Cramer2016}. This idle capacity represents distance traveled, fuel burned, and emissions produced without any productive output. At the same time, parcel-delivery operators add further vehicles to the same road network to move goods that are often traveling along comparable routes. The coexistence of under-utilized passenger vehicles and a separate goods fleet suggests a clear opportunity, namely The spare capacity of vehicles that are already circulating could absorb part of the parcel-delivery workload.
+
+This idea, broadly termed co-modal or integrated passenger-and-freight transport, proposes that a single vehicle serve both demands, collecting and delivering parcels during the natural gaps of its passenger service. In the setting studied in this dissertation, parcels move between automated lockers distributed across the city, and a passenger vehicle that already operates in the area transports them from origin to destination locker while continuing to serve people. By filling otherwise empty time and distance, such an arrangement has the potential to reduce the total number of vehicles required, lower the share of empty running, and consequently cut emissions, while remaining economically attractive to the operator.
+
+Realizing this potential, however, raises a difficult control problem. At every moment the vehicle must decide where to go and which demand to prioritize. Whether to collect a waiting passenger, pick up or deliver a parcel, or reposition itself in anticipation of future demand. These decisions must be taken under uncertainty, since requests for both people and parcels arrive stochastically over time, and under the additional friction of urban congestion. Classical rule-based dispatching struggles to balance the competing objectives that arise when one vehicle serves heterogeneous demand, motivating the use of learning-based control.
+
+Deep Reinforcement Learning (DRL) is a natural candidate for this problem, as it allows an agent to learn a control policy directly from interaction with a simulated environment, without requiring an explicit model of demand or traffic. Yet applying DRL to co-modal transport exposes a subtle but critical difficulty that is central to this dissertation: an agent optimizes the reward signal it is given, not the behavior the designer intends. A reward function that appears reasonable can be maximized through degenerate strategies, so that a high numerical reward coexists with behavior that is operationally undesirable. In a co-modal setting, where the reward must simultaneously encourage passenger service, parcel delivery, and efficient use of the vehicle, this decoupling between reward and behavior becomes both more likely and more consequential. Understanding how the structure of the reward function shapes the behavior that is actually learned is therefore the central concern of this work.
+
+
+
+\section{Problem Definition}
+\label{sec:problem}
+
+The problem addressed in this dissertation sits at the intersection of reinforcement learning and urban transport optimization. Specifically, it asks how to design a reward function for a single deep reinforcement-learning agent so that the policy it learns produces \emph{efficient co-transport} of passengers and parcels in a congested urban grid, rather than one of the several degenerate strategies to which poorly structured rewards give rise.
+
+This is not merely an engineering challenge of tuning parameters. The preliminary study that precedes this dissertation~\citep{Ferreira2026} demonstrated in a controlled deterministic setting that numerical reward maximization is decoupled from operational behavior, so that configurations that achieve the highest training return do so by adopting shielding or hoarding strategies, while the configuration that behaves correctly can earn the lowest return. This decoupling means that standard reinforcement-learning evaluation, which ranks policies by return, systematically favors degenerate behavior. The problem therefore demands not only a well-structured reward but also a set of behavioral metrics that detect integration, expose failure modes, and allow causality to be established between reward structure and learned behavior.
+
+A secondary question, contingent on the first, asks whether the co-modal policy that emerges from a well-designed reward delivers measurable system-level benefits, in throughput, efficiency, emissions, and profitability, compared with the alternative of operating dedicated single-purpose fleets. This question connects the reinforcement-learning contribution to the broader transport-planning motivation.
+
+
+
+\section{Aim and Goals}
+\label{sec:aim}
+
+The aim of this dissertation is to investigate how the structure of a reward function governs the behavior a single deep reinforcement-learning agent actually learns in a co-modal transport setting, and to quantify the system-level benefits of such co-modal operation against dedicated single-purpose fleets.
+
+To achieve this aim, the following goals are pursued:
+
+\begin{enumerate}
+  \item Design and implement a stochastic, congested urban grid environment that models continuous passenger and parcel demand, building upon an initial                deterministic formulation used for reward-shaping analysis.
+  \item Identify the reward structure that produces efficient co-transport behavior, and demonstrate, through a controlled ablation, that the load-conditioned,          tiered penalty design is the cause of the integrated routing, rather than an incidental effect of penalizing movement at all.
+  \item Compare the learned mixed-purpose policy against both a random baseline and a strong greedy nearest-task heuristic, establishing viability across               multiple scenarios (people-only, parcels-only, mixed).
+  \item Evaluate the system-level benefit of co-modal operation by comparing a single mixed vehicle against dedicated single-purpose fleets on per-vehicle              throughput, empty driving, emissions per delivery, and profitability.
+  \item Probe the limits of the approach by introducing realistic time-based service constraints (passenger patience, parcel carry-deadlines) and analyzing how         they affect the learned policy's behavior.
+\end{enumerate}
+
+
+
+\section{Research Questions}
+\label{sec:rqs}
+
+The research questions guiding this work are:
+
+\begin{description}
+  \item[RQ1 --- Reward design (mechanism):] In a co-modal transport setting, how does the design of the reward function govern the behavior a single DRL agent  actually learns and to what extent can a load-conditioned (tiered) reward structure produce efficient co-transport, given that reward maximization does not guarantee the intended behavior?
+
+  \item[RQ2 --- Viability and competitiveness:] Can a single-agent DRL policy learn to serve combined passenger and parcel demand in a stochastic, congested grid, and how does it compare against random and greedy heuristic baselines?
+
+  \item[RQ3 --- System-level benefit:] Does a single mixed-purpose vehicle improve per-vehicle throughput, utilization, empty driving, emissions, and profitability relative to dedicated single-purpose fleets?
+
+  \item[RQ4 --- Human-centric constraints:] How do time-based service constraints (passenger patience, parcel carry-deadlines) shape the learned policy's prioritization and service quality?
+\end{description}
+
+
+
+\section{Document Structure}
+\label{sec:structure}
+
+The remainder of this document is organized as follows. Chapter~\ref{chap:background} provides the theoretical background on reinforcement learning, policy-gradient methods, and urban co-modality. Chapter~\ref{chap:literature} presents a systematic literature review following the PRISMA protocol, identifying the gap that this work addresses. Chapter~\ref{chap:methodology} describes the methodology in full: the MDP formalization, the environment design (deterministic and stochastic), the reward function, the learning algorithm, the baseline policies, and the evaluation methodology including the economic and statistical procedures. Chapter~\ref{chap:results} reports and discusses the experimental results, organized by research question. Chapter~\ref{chap:conclusions} concludes with the main contributions, answers to the research questions, limitations, and directions for future work.

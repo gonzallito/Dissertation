@@ -1,0 +1,257 @@
+\chapter{State of The Art}\label{chap:sota}
+
+
+
+\section{Introduction}
+Urban transportation systems are at a critical juncture, faced with increasing pressures such as traffic congestion, rising pollution levels, and inefficiencies in resource utilization. Traditional public transit systems often operate below capacity, while urban logistics struggle to meet growing demands in a sustainable manner. The idea of integrating passenger and goods transport into a single, shared framework has emerged as a promising solution. By leveraging unused capacity within transit systems, this approach can not only optimize resource utilization but also reduce environmental impacts and congestion.
+
+Multiagent Reinforcement Learning (MARL) has become a powerful tool for addressing these complex challenges. By enabling decentralized decision-making, MARL frameworks allow multiple agents—representing different stakeholders such as passengers, logistics providers, and transit operators—to learn and optimize their behavior in dynamic urban environments. This chapter explores the current state-of-the-art in applying MARL to balance passenger and goods transport, focusing on the key advancements, gaps, and future research directions.
+
+In addition, this section will provide a comparative analysis of MARL with other optimization techniques, explore emerging technologies that complement MARL, and discuss the ethical, societal, and policy implications of integrating MARL into urban transport systems.
+
+
+
+
+
+
+
+
+
+
+\section{Urban Mobility Optimization}
+The integration of passenger and goods transport within urban transit systems has gained significant attention in recent years, driven by the need to maximize resource efficiency and reduce emissions. One notable contribution in this area is the FlexPool framework proposed by Manchella et al. (2021) \cite{kn:flxpl}, which uses model-free deep reinforcement learning to dynamically allocate transit resources. The framework optimizes the use of vehicles by simultaneously serving passengers and goods, making efficient use of residual capacity. This distributed approach is highly relevant to the research, as it addresses the challenge of balancing demand from multiple, often competing, sources.
+
+Their paper illustrates how vehicles can be allocated between passenger transport and goods delivery, ensuring both objectives are met. The key contribution lies in the decentralized nature of the system, where each agent (vehicle) makes decisions based on local observations while contributing to the system-wide efficiency. The experimental results show significant improvements in system performance, as demonstrated in Figure 10 of their paper, which compares the system’s efficiency in minimizing order pick-up wait times across different configurations, including the inclusion of hoptrips. This figure~\ref{fig:Flexpool_fig10} provides a clear representation of how the FlexPool framework dynamically adapts to varying demands, significantly improving allocation strategies for both passenger and logistics services.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{figures/Flexpool_fig10.png}
+    \caption{Wait times of all requests for each of the 14 test days for all three models. \cite{kn:flxpl}}
+    \label{fig:Flexpool_fig10}
+\end{figure}
+
+
+Similarly, Naing et al. (2022) \cite{naing:2022} take a data-driven approach by integrating dynamic JTPG-LSTM (Jointly Trained Physics-guided - Long Short-Term Memory) models into a traffic simulation environment that provides high accuracy and consistency in modeling dynamic urban environments. Their work emphasizes the importance of real-time data for predictive simulations and demonstrates the utility of physics-guided traffic simulations in capturing complex real-world phenomena. By embedding real-time data updates from sensors, their framework effectively predicts traffic flows, enabling optimized allocation of shared resources in mixed-use transportation systems.
+
+Figure 4 in their study visually illustrates the online learning process of the JTPG-LSTM model, where actual data from real-time traffic conditions is used to train the system. The model then simulates future traffic conditions, combining actual and predicted data to refine its performance. This innovative approach ensures that traffic predictions remain adaptive to evolving conditions, making it particularly suitable for applications requiring dynamic adjustments to passenger and logistics demands as shown in Figure~\ref{fig:naing2022_fig4}. Such predictive modeling frameworks can be adopted in the research to simulate the effects of balancing passenger and logistics flows more effectively.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{figures/naing2022_fig4.png}
+    \caption{Online learning process of dynamic JTPG-LSTM. \cite{naing:2022}}
+    \label{fig:naing2022_fig4}
+\end{figure}
+
+
+
+In addition to these frameworks, it is important to compare MARL with traditional optimization techniques such as linear programming, heuristic algorithms, and single-agent reinforcement learning. Although traditional methods are effective in static environments, they often struggle to adapt to the dynamic and unpredictable nature of urban transport systems. MARL, on the other hand, excels in environments with multiple interacting agents and real-time data, making it particularly suited for urban mobility optimization. For example, traditional methods may not account for sudden changes in traffic conditions or fluctuating demand, whereas MARL agents can continuously learn and adapt to these changes.
+
+
+
+The adoption of crowdsourcing and shared mobility frameworks has further transformed urban mobility. Chen et al. (2017) \cite{kn:crddlvr} propose an innovative approach to urban logistics with their CROWDDELIVER system, which uses underutilized taxi capacity for package deliveries along with passenger transport. This two-phase solution integrates historical GPS trajectory data and adaptive scheduling in real time to optimize package delivery paths. The first phase involves mining historical GPS trajectory data to estimate travel times and identify the shortest paths between package interchange stations, such as 24-hour convenience stores. The second phase employs the AdaPlan (adaptive taxi scheduling algorithm) adaptive scheduling algorithm, which dynamically adjusts delivery routes based on real-time taxi availability and passenger destinations. Their findings indicate that more than 85\% of packages can be delivered within eight hours, with an average of 4.2 taxi relays.
+
+The CROWDDELIVER framework capitalizes on underutilized taxi capacity, ensuring minimal disruption to passenger services by scheduling package pickups and drop-offs outside rush hours and aligning delivery stops with passenger routes. This strategy reduces the need for dedicated logistics fleets, contributing to cost efficiency and environmental sustainability. By demonstrating significant reductions in both delivery times and relay frequencies compared to traditional methods, CROWDDELIVER underscores the potential of crowdsourcing in mixed urban transport systems. Its integration of real-time data and adaptive algorithms highlights the feasibility of optimizing urban mobility through the efficient utilization of shared resources in public transit networks.
+
+
+
+
+
+
+
+
+
+
+
+\section{Advances in Multiagent Reinforcement Learning (MARL)}
+MARL has rapidly evolved as a crucial tool for addressing the complexities of urban transport systems, especially in scenarios involving multiple stakeholders with competing objectives. 
+
+Traditional optimization approaches in urban transport, such as rule-based heuristics and centralized optimization methods (e.g., integer programming, mixed integer linear programming), rely on predefined constraints and assumptions, making them less adaptable to dynamic environments. Although effective in static settings, these methods struggle to handle real-time fluctuations in demand and traffic conditions. Conventional reinforcement learning (RL) methods, such as single-agent Q-learning or Deep Q-Networks (DQN), improve adaptability by allowing agents to learn from interactions with the environment. However, these methods often fail in multi-agent urban systems, where multiple stakeholders (e.g., passengers, logistics providers, transit operators) must make independent yet coordinated decisions. In contrast, Multiagent Reinforcement Learning (MARL) offers a decentralized and scalable approach, allowing agents to learn cooperative or competitive strategies dynamically. Unlike centralized optimization, MARL does not require a complete system model, making it more applicable to large-scale, unpredictable urban mobility networks. By enabling autonomous agents to interact and learn optimal policies through trial-and-error, MARL outperforms traditional approaches in balancing efficiency, flexibility, and real-time adaptability in shared urban transport systems.
+
+
+
+
+Multiagent Reinforcement Learning (MARL) provides a robust framework to solve complex decision-making problems in urban transport systems, where multiple agents (vehicles, passengers, logistics providers) interact dynamically. The effectiveness of MARL depends on how agents learn, coordinate, and optimize their policies. In the following, we discuss some widely used MARL algorithms and their mathematical foundations.
+
+\subsection{Independent Q-Learning for Multiagent Systems}
+
+One of the simplest approaches in MARL is Independent Q-Learning (IQL), where each agent learns its policy independently using Q-learning, a \textit{value-based} reinforcement learning method. The Q-value function \( Q(s, a) \) estimates the expected return when taking action \( a \) in state \( s \) and following the optimal policy thereafter.
+
+The Q-learning update rule for an agent \( i \) is given by:
+
+\begin{equation}
+Q_i(s, a) \leftarrow Q_i(s, a) + \alpha \left[ r + \gamma \max_{a'} Q_i(s', a') - Q_i(s, a) \right]
+\end{equation}
+
+where:
+\begin{itemize}
+    \item \( \alpha \) is the learning rate,
+    \item \( \gamma \) is the discount factor,
+    \item \( r \) is the reward received,
+    \item \( s' \) is the next state, and
+    \item \( a' \) is the action maximizing future Q-values.
+\end{itemize}
+
+However, IQL assumes that each agent’s environment is stationary, which is not true in multiagent settings, leading to non-stationarity issues when multiple agents update their policies simultaneously.
+
+\subsection{Multi-Agent Deep Deterministic Policy Gradient (MADDPG)}
+
+To address the limitations of IQL, MADDPG introduces \textit{centralized training with decentralized execution}. In MADDPG, each agent \( i \) has an actor network \( \pi_i(s_i) \) that determines actions and a critic network \( Q_i(s, a_1, ..., a_n) \) that evaluates joint actions.
+
+The policy update follows the deterministic policy gradient theorem:
+
+\begin{equation}
+\nabla_{\theta_i} J(\pi_i) = \mathbb{E}_{s, a \sim D} \left[ \nabla_{\theta_i} \pi_i(a_i | s) \nabla_{a_i} Q_i(s, a_1, ..., a_n) \right]
+\end{equation}
+
+where:
+\begin{itemize}
+    \item \( \pi_i \) is the policy of agent \( i \),
+    \item \( Q_i \) is the critic function estimating joint action values, and
+    \item \( D \) is the replay buffer storing past experiences.
+\end{itemize}
+
+MADDPG allows agents to learn policies that consider other agents' behavior, making it more stable and effective in cooperative multiagent transport settings.
+
+\subsection{Policy Gradient Methods for Multiagent Coordination}
+
+Another powerful approach is using policy gradient methods such as Multiagent Proximal Policy Optimization (MAPPO) or Actor-Critic frameworks. These algorithms optimize policies by directly adjusting the probability distribution of actions using gradient ascent.
+
+The policy objective function is as follows:
+
+\begin{equation}
+J(\theta) = \mathbb{E} \left[ \sum_{t=0}^{T} \gamma^t R_t \right]
+\end{equation}
+
+where:
+\begin{itemize}
+    \item \( R_t \) is the reward at time step \( t \),
+    \item \( \gamma \) is the discount factor, and
+    \item \( \theta \) represents the policy parameters.
+\end{itemize}
+
+The policy is updated using the gradient:
+
+\begin{equation}
+\nabla_{\theta} J(\theta) = \mathbb{E} \left[ \nabla_{\theta} \log \pi_{\theta}(a | s) Q(s, a) \right]
+\end{equation}
+
+where \( \log \pi_{\theta}(a | s) \) helps adjust the probability of selecting actions that lead to higher rewards.
+
+This approach is widely used in large-scale multiagent coordination problems, such as balancing passenger and logistics demands in urban transit networks.
+
+\subsection{Relevance to Urban Mobility Optimization}
+
+These MARL methods directly apply to the problem of mixed urban mobility optimization, where multiple agents (e.g., passengers, goods transport providers, transit operators) interact dynamically. For example:
+\begin{itemize}
+    \item \textbf{IQL} can model independent ride-sharing or package delivery agents learning in isolation.
+    \item \textbf{MADDPG} is ideal for cooperative strategies in which transit operators coordinate vehicle assignments.
+    \item \textbf{Policy gradient methods} help optimize reward functions for multi-objective trade-offs, such as balancing passenger wait times and logistics delivery efficiency.
+\end{itemize}
+
+MARL presents a powerful framework for solving urban mobility challenges, particularly in balancing passenger and goods transport. The discussed algorithms provide different approaches to multi-agent decision-making, each with strengths and trade-offs. Understanding these methods is crucial for designing effective and scalable MARL solutions in real-world urban environments.
+
+
+
+
+
+
+Tian et al. (2024) \cite{tian:2024} explore the application of Multiagent Reinforcement Learning (MARL) to balance competing objectives such as passenger satisfaction and logistics efficiency. Their research introduces a cooperative MARL framework assisted by evolutionary algorithms, which enhances the scalability and robustness of decision-making in complex, dynamic environments. By combining multi-objective evolutionary algorithms with MARL, the framework optimizes agent policies for both reward maximization and policy novelty, ensuring better exploration and convergence.
+
+Figure 3 in their study illustrates the convergence curves of reward performance across various tasks within the MA-MuJoCo framework. This figure highlights the ability of the proposed framework to achieve higher rewards and maintain stability during training compared to other state-of-the-art approaches such as MATD3 and MERL. These results are particularly relevant, as they demonstrate the potential of evolutionary-assisted MARL in achieving superior system performance under diverse conditions, as shown below in Figure~\ref{fig:tian2024_fig3}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{figures/tian2024_fig3.png}
+    \caption{The convergence curves of the reward performance of the proposed (MINE), MATD3, and MERL on eight tasks of the MAMuJoCo framework. \cite{tian:2024}}
+    \label{fig:tian2024_fig3}
+\end{figure}
+
+Additionally, Figure 4 showcases the changes in policy novelty during the training process, emphasizing how the proposed framework maintains diversity in policy strategies throughout as shown in Figure~\ref{fig:tian2024_fig4}. This ability to foster novel agent behaviors is critical for urban transport systems where dynamic adaptation to unpredictable demand patterns is essential. The results depicted in this figure support the idea that enhancing exploration during training reduces the likelihood of agents becoming trapped in local optima, a challenge often encountered in traditional MARL frameworks.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{figures/tian2024_fig4.png}
+    \caption{The changes in policy novelty during the training process of the proposed approach (MINE) and MERL. \cite{tian:2024}}
+    \label{fig:tian2024_fig4}
+\end{figure}
+
+Together, these figures underline the importance of balancing reward optimization with policy diversity in achieving efficient and scalable multi-agent systems. The insights provided by these results can directly inform the development of the research framework, particularly in scenarios that require dynamic adjustments to competing demands.
+
+He et al. (2024) \cite{he:2024} focus on a critical aspect of MARL: reward design. They propose a reward function that accounts for multiple conflicting objectives, providing a framework to balance factors such as travel time, logistics efficiency, and operational costs. Their work highlights the importance of carefully designing reward functions to optimize agent behavior in environments with complex, multi-objective dynamics. For example, by incorporating specific penalties for inefficiencies and rewards for improved resource utilization, agents can better align their decision-making with system-wide goals.
+
+While the paper primarily emphasizes velocity optimization, the underlying principles of reward shaping are broadly applicable to MARL systems in urban mobility. Effective reward design not only guides agent behavior but also helps resolve trade-offs between competing objectives. This is particularly important for research, where achieving a balance between passenger satisfaction and logistics efficiency requires a precise calibration of reward structures.
+
+To illustrate these concepts more generally, other studies in MARL have demonstrated the critical role of reward shaping in dynamic, multi-stakeholder environments. For instance, Pareto-optimal reward structures, as explored in cooperative MARL frameworks, provide a concrete example of how agents can balance competing demands (Tian et al., 2024 \cite{tian:2024}). These methods emphasize the adaptability of MARL to diverse urban challenges, including real-time passenger and goods transport optimization.
+
+Li et al. (2024) \cite{li:2024} address the scalability challenges of MARL in urban mobility by integrating evolutionary algorithms to enhance cooperative frameworks. Their approach enables agents to dynamically adapt policies over time, ensuring effective coordination in complex urban systems with diverse stakeholders. This is particularly relevant to balancing passenger and goods transport, as their framework demonstrates how conflicting objectives—such as minimizing delays and optimizing resource allocation—can be managed in large-scale, mixed-traffic environments. By improving system adaptability and efficiency, their work offers valuable insights into scaling MARL solutions for real-world urban logistics and transit integration. Although it may not address urban logistics directly, its methodologies are robust and adaptable.
+
+In addition to these advancements, it is important to consider the ethical and societal implications of using MARL in urban transport systems. For example, how can MARL frameworks ensure fairness in resource allocation between passengers and logistics providers? What are the potential biases in decision-making, and how can they be mitigated? Furthermore, the integration of MARL into public systems raises questions about data privacy and security, especially when dealing with sensitive passenger and logistics data. Addressing these ethical considerations is crucial for the widespread adoption of MARL in urban transport.
+
+
+
+
+
+
+
+
+
+
+
+\section{Technological Integration}
+Technological advancements, particularly in IoT, edge computing, and AI, have allowed the development of more efficient urban transport systems. Zhang et al. (2022) \cite{zhang:2022} focus on improving real-time traffic monitoring by integrating intelligent video ingestion systems with deep reinforcement learning. Their approach adjusts the video bitrate in real time to ensure smooth and efficient transmission, which is critical for decision-making in urban mobility systems. This system leverages IoT devices to collect and process data from various sensors in the city, enabling adaptive decisions based on real-time traffic conditions. In their work, they show the performance comparison of traditional video transmission systems and their proposed system, demonstrating significant improvements in video quality and transmission efficiency. This approach can be integrated into research to improve real-time traffic monitoring, enhancing the decision-making process for MARL-based systems.
+
+The integration of AIoT (Artificial Intelligence of Things) into urban transportation systems is explored by Wang et al. (2024) \cite{wang:2024}, who discuss the role of edge computing and real-time task offloading in improving system efficiency. The paper introduces a deep learning approach to task scheduling in vehicle-road cooperation systems, optimizing computational resources and minimizing latency. The work uses multi-agent reinforcement learning to dynamically allocate resources across multiple vehicles and roadside units, ensuring efficient traffic management. This real-time resource optimization is directly relevant to research, as it highlights the critical role of edge computing and task offloading in managing complex urban transport systems.
+
+
+
+
+
+
+
+
+
+
+
+\section{Case Studies and Applications}
+One of the most prominent examples of integrating passenger and goods transport comes from Amazon Flex, a program where individuals use their personal vehicles to deliver packages similarly to rideshare drivers. The service, launched in 2015, operates in major U.S. cities and allows drivers to pick up and deliver parcels alongside traditional gig-based passenger transport, such as Uber and Lyft. Some cities, including Los Angeles, Chicago, and New York, have seen partnerships in which Uber and Lyft drivers deliver Amazon packages during idle hours, maximizing vehicle usage while providing additional income opportunities.
+
+From an optimization perspective, this system exemplifies adaptive resource allocation, where the same fleet of vehicles serves dual purposes depending on demand conditions. However, route optimization and trade-offs between passenger pickup times and package delivery efficiency remain challenges. Unlike a purely passenger-focused service, drivers must balance delivery deadlines with ride requests, leading to potential scheduling conflicts and increased route complexity. These insights underline the importance of intelligent decision-making frameworks—such as MARL—where multiple agents (drivers) must learn and adapt to dynamic task allocations.
+
+Singapore has been at the forefront of integrating passenger and freight transport within public transit systems. The Land Transport Authority (LTA) of Singapore, in collaboration with logistics providers, launched a pilot program in 2019 to use public buses for last-mile package delivery during off-peak hours. The initiative aimed to maximize residual vehicle capacity while maintaining passenger service levels. Packages were stored in designated compartments and transported between transit hubs, where couriers would handle last-mile distribution.
+
+The study demonstrated significant cost reductions in urban logistics and reduced the number of dedicated delivery vehicles needed. However, it also highlighted several operational challenges, including scheduling conflicts, passenger perceptions of mixed-use transit, and the need for real-time demand balancing. The success of the program suggests that public transport networks can serve a dual role in urban mobility, but sophisticated coordination mechanisms—such as MARL-driven resource allocation—are necessary to optimize efficiency while minimizing disruptions to passenger services.
+
+To provide a more comprehensive view, additional cases from different geographical contexts could be interesting for research. For example, the application of MARL in densely populated cities such as Tokyo, where traffic congestion is a major challenge, could be compared with its use in sprawling cities like Los Angeles, where long distances and low population density present different challenges. These can provide valuable information on how MARL can be adapted to different urban environments.
+
+
+
+
+
+
+
+
+
+\section{Unresolved Challenges and Gaps}
+Despite the significant advancements in Multiagent Reinforcement Learning (MARL), its real-world deployment in urban transportation remains limited due to several unresolved challenges. One of the primary issues is computational complexity and scalability. Urban transport networks involve thousands of interacting agents—vehicles, passengers, and logistics providers—each making independent decisions. Training MARL models in such large-scale environments requires immense computational power, making real-time deployment challenging (Wang et al., 2024 \cite{wang:2024}). While distributed and decentralized learning approaches have been explored, achieving efficient learning without excessive communication overhead remains a key hurdle.
+
+One of the challenges in deploying MARL in urban transport is the lack of interpretability. Unlike traditional optimization techniques, MARL's decision-making process is not always transparent, making it difficult for stakeholders (e.g., transit authorities) to trust or regulate its outputs (Li et al., 2024 \cite{li:2024}). Future research could focus on explainable AI methods to make MARL more interpretable and accountable in real-world transport systems.
+
+Another major limitation is the coordination and communication overhead among agents. Unlike simulated environments where agents can share information seamlessly, real-world urban systems involve limited data availability, privacy constraints, and communication delays. Li et al. (2024) \cite{li:2024} highlight that ensuring smooth interaction between MARL agents—especially in mixed-traffic scenarios involving human-driven and autonomous vehicles—requires robust coordination mechanisms. Without effective information-sharing protocols, MARL models risk making suboptimal or even conflicting decisions, leading to inefficiencies in urban transport networks.
+
+Additionally, reward function design remains a critical challenge. Unlike controlled simulations, real-world transport systems involve numerous unpredictable external factors, such as weather conditions, road closures, and sudden demand surges. Designing reward structures that effectively balance passenger satisfaction, delivery efficiency, and operational costs is complex, as poorly tuned rewards can lead to unintended consequences like over-prioritizing efficiency at the cost of fairness or safety (Wang et al., 2024) \cite{wang:2024}.
+
+Beyond technical issues, regulatory and ethical concerns also hinder the large-scale adoption of MARL in urban settings. Governments and transport authorities require systems that are transparent, interpretable, and accountable before allowing fully autonomous decision-making in public transport networks. Concerns about safety, liability, and data privacy further complicate deployment, as highlighted in recent studies on integrating AI-driven mobility solutions (Li et al., 2024 \cite{li:2024}). Without clear regulatory frameworks, MARL-based transport solutions remain confined to research prototypes rather than real-world applications.
+
+Lastly, the lack of large-scale real-world testing environments limits MARL's progress beyond simulations. While traffic simulators such as SUMO, MATSim, and OpenAI Gym allow for rigorous testing, the transition from simulation to real-world operations introduces unpredictable challenges. The absence of real-world pilot programs delays the refinement and validation of MARL models, leaving a gap between theoretical advancements and practical implementation (Wang et al., 2024 \cite{wang:2024}).
+
+
+
+
+
+
+
+
+
+
+\section{Conclusion}
+The integration of MARL in urban transport systems offers a transformative approach to achieving more sustainable and efficient urban mobility. By addressing the challenges of resource allocation, scalability, and real-world applicability, these frameworks hold the potential to optimize both passenger transport and urban logistics. Your research builds upon these advances, aiming to refine and scale MARL-based solutions for urban environments, contributing to the next generation of smart, integrated transportation systems.

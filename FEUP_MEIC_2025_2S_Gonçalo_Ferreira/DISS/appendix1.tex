@@ -1,0 +1,170 @@
+\chapter{Supplementary Material}
+\label{ap:supplementary}
+
+\section{Environment Configuration Parameters}
+\label{ap:env-config}
+
+Table~\ref{tab:ap-full-config} presents the complete configuration of the stochastic environment used in the main experiments (Chapter~\ref{chap:results}), including all reward parameters, spawn probabilities, and patience/deadline settings.
+
+\begin{table}[ht]
+  \centering
+  \caption{Complete environment and reward configuration for the main experiments (baseline, no patience).}
+  \label{tab:ap-full-config}
+  \begin{tabular}{lll}
+    \toprule
+    \textbf{Parameter} & \textbf{Value} & \textbf{Description} \\
+    \midrule
+    \multicolumn{3}{l}{\textit{Environment}} \\
+    Grid side ($N$)                  & $10$         & City grid dimension \\
+    Passenger slots                  & $2$          & Max simultaneous passengers \\
+    Parcel slots                     & $2$          & Max simultaneous parcels \\
+    Shift duration ($T$)             & $300$        & Time units per episode \\
+    Passenger spawn probability      & $0.02$       & Per step, per empty slot \\
+    Parcel spawn probability         & $0.10$       & Per step, per empty slot \\
+    Traffic multiplier (street)      & $1$          & Clear road \\
+    Traffic multiplier (cross-street) & $2$         & Moderate congestion \\
+    Traffic multiplier (avenue)      & $3$          & Heavy congestion \\
+    Congested-corridor spacing       & every $5$ cells & Arterial pattern \\
+    Max passengers on board          & $1$          & Exclusive ride \\
+    Max parcels on board             & unbounded    & Shared cargo space \\
+    \midrule
+    \multicolumn{3}{l}{\textit{Reward function (tiered, baseline)}} \\
+    Passenger delivery reward        & $+20$        & Per delivery \\
+    Parcel delivery reward           & $+15$        & Per delivery \\
+    Passenger pickup reward          & $0$          & No immediate reward \\
+    Step penalty (empty)             & $-0.40$      & Per tick, $\times$ traffic \\
+    Step penalty (parcel only)       & $-0.20$      & Per tick, $\times$ traffic \\
+    Step penalty (passenger)         & $-0.10$      & Per tick, $\times$ traffic \\
+    \midrule
+    \multicolumn{3}{l}{\textit{Patience (when enabled)}} \\
+    USE\_PATIENCE                    & False        & Master toggle (baseline) \\
+    Passenger patience limit         & $30$         & Ticks before cancellation \\
+    Parcel locker patience           & $0$          & Disabled \\
+    Parcel carry deadline            & $80$         & Ticks after pickup \\
+    Passenger canceled penalty      & $-10$        & Per cancellation \\
+    Parcel expired penalty           & $-5$         & Per expiry \\
+    \midrule
+    \multicolumn{3}{l}{\textit{Flat-penalty ablation}} \\
+    USE\_FLAT\_PENALTY               & True         & Ablation toggle \\
+    Flat step penalty                & $-0.20$      & All moves, $\times$ traffic \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{PPO Training Hyperparameters}
+\label{ap:ppo-config}
+
+Table~\ref{tab:ap-ppo-config} repeats the PPO configuration from Section~\ref{sec:training-config} in a single reference table for convenience.
+
+\begin{table}[ht]
+  \centering
+  \caption{PPO hyperparameters used across all experiments.}
+  \label{tab:ap-ppo-config}
+  \begin{tabular}{ll}
+    \toprule
+    \textbf{Hyperparameter} & \textbf{Value} \\
+    \midrule
+    Policy architecture        & MLP, two hidden layers of $512$ units \\
+    Parallel environments      & $64$ \\
+    Rollout length (per env)   & $4096$ steps \\
+    Optimization epochs        & $10$ \\
+    Minibatch size             & $1024$ \\
+    Learning rate              & $3 \times 10^{-4}$ \\
+    Discount factor $\gamma$   & $0.99$ \\
+    Entropy coefficient        & $0.01$ \\
+    PPO clip parameter $\epsilon$ & $0.2$ (default) \\
+    Training budget (single-purpose) & $50 \times 10^6$ steps \\
+    Training budget (mixed)    & $100 \times 10^6$ steps \\
+    Device                     & CUDA (GPU) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Economic Model Parameters}
+\label{ap:econ-config}
+
+Table~\ref{tab:ap-econ-config} presents the parameters of the economic model used for reporting in Chapter~\ref{chap:results}. These values do not affect training; they are applied post hoc to evaluation episodes.
+
+\begin{table}[ht]
+  \centering
+  \caption{Economic and environmental model parameters (reporting only).}
+  \label{tab:ap-econ-config}
+  \begin{tabular}{ll}
+    \toprule
+    \textbf{Parameter} & \textbf{Value} \\
+    \midrule
+    Passenger base fare           & $5.0$ \\
+    Passenger fare per unit distance & $1.0$ per tile \\
+    Parcel flat fee               & $6.0$ \\
+    Operating cost per tile       & $0.3$ \\
+    Emissions proxy               & Total tiles travelled (VKT) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Patience Experiment Configurations}
+\label{ap:patience-runs}
+
+Table~\ref{tab:ap-patience-runs} summarizes the full sequence of patience design iterations discussed in Section~\ref{sec:results-patience}, including the exact configuration and key outcome metrics for each run. All values are verified against committed evaluation JSON files (see \texttt{VERIFICATION\_CHECKLIST.md} in the project repository).
+
+\begin{table}[ht]
+  \centering
+  \small
+  \caption{Complete patience experiment configurations and results. Rates are percentages; detour is percentage extra distance.}
+  \label{tab:ap-patience-runs}
+  \begin{tabular}{lcccccc}
+    \toprule
+    \textbf{Run} & \textbf{Patience} & \textbf{Carry} & \textbf{Exp.}
+    & \textbf{Parcel} & \textbf{Parcel} & \textbf{Reward} \\
+    & \textbf{(pax)} & \textbf{deadline} & \textbf{penalty}
+    & \textbf{rate} & \textbf{detour} & \\
+    \midrule
+    Baseline (off)      & --  & 40  & $-8$ & 68.5\% & 302\%  & 165.19 \\
+    carry40/exp-8       & 30  & 40  & $-8$ & 31.9\% & 655\%  & 27.36  \\
+    carry60/exp-8       & 30  & 60  & $-8$ & 29.9\% & 946\%  & 47.05  \\
+    locker50/exp-2      & 30  & 200 & $-2$ & 22.2\% & 2026\% & 67.53  \\
+    locker50/exp-5      & 30  & 200 & $-5$ & 67.6\% & 601\%  & 158.70 \\
+    +stay, tiered       & 30  & 200 & $-5$ & 13.0\% & 2203\% & 88.62  \\
+    +stay, flat         & 30  & 200 & $-5$ & 12.1\% & 2012\% & 80.74  \\
+    Final (pax30/c80)   & 30  & 80  & $-5$ & 28.1\% & 1329\% & 107.63 \\
+    Variant (pax50/c80) & 50  & 80  & $-5$ & 30.7\% & 1346\% & 113.73 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Greedy Baseline Priority Ordering}
+\label{ap:greedy-baseline}
+
+The greedy nearest-task heuristic used as a non-learning baseline (Section~\ref{sec:baseline-greedy}) follows a fixed priority ordering at every step:
+
+\begin{enumerate}
+  \item Deliver onboard passenger (highest priority --- never extend a passenger's trip).
+  \item Pick up waiting passenger (passengers are higher-reward and more urgent).
+  \item Deliver onboard parcel (already invested in carrying it).
+  \item Pick up waiting parcel (lowest priority --- parcels are patient at the locker).
+\end{enumerate}
+
+Within each tier, ties are broken by Manhattan distance (nearest target wins). The heuristic is \emph{patience-blind}: it does not consult urgency observations and follows the same priority ordering whether or not time-based constraints are active. When no active tasks exist, a random movement action is selected.
+
+\section{Source Code and Reproducibility}
+\label{ap:code}
+
+The complete source code for the environment, training, evaluation, metrics, baselines, and figure generation is available in the project repository:
+
+\begin{center}
+  \url{https://github.com/gonzallito/Dissertation}
+\end{center}
+
+Key files include:
+\begin{itemize}
+  \item \texttt{uber\_rl/config.py} --- All configurable parameters.
+  \item \texttt{uber\_rl/env/manhattan\_env.py} --- The Gymnasium environment.
+  \item \texttt{uber\_rl/train.py} --- PPO training script.
+  \item \texttt{uber\_rl/evaluate.py} --- Evaluation pipeline (domain, economic, statistical metrics).
+  \item \texttt{uber\_rl/baselines.py} --- Greedy nearest-task heuristic.
+  \item \texttt{uber\_rl/stats.py} --- Statistical significance tests.
+  \item \texttt{uber\_rl/figures.py} --- All dissertation figures.
+  \item \texttt{uber\_rl/VERIFICATION\_CHECKLIST.md} --- Numeric verification of every claim in Chapters~4 and~5.
+\end{itemize}
+
+All evaluation metrics are stored as JSON files in \texttt{uber\_rl/results/metrics/} and can be inspected with \texttt{python inspect\_runs.py}.

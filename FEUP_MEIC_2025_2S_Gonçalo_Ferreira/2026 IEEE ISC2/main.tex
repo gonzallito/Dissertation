@@ -1,0 +1,457 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+% The preceding line is only needed to identify funding in the first footnote. If that is unneeded, please comment it out.
+%Template version as of 6/27/2024
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{multirow}
+% \usepackage[hidelinks]{hyperref}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+\begin{document}
+
+\title{Empirical Reward Shaping for Urban Co-Modality\\
+% : An Ablation Study on Reinforcement Learning Routing Behaviors\\
+% Empirical Reward Shaping for Urban Co-Modality
+% {\footnotesize \textsuperscript{*}Note: Sub-titles are not captured for https://ieeexplore.ieee.org  and
+% should not be used}
+\thanks{This work was funded within the scope of the project LOG-in with reference  15025 (COMPETE2030-FEDER-00867700) co-funded by the ERDF - European Regional Development Fund through Innovation and Digital Transition Program - COMPETE 2030 under the scope of Portugal 2030 and by National Funds through the FCT - Fundacao para a Ciencia e a Tecnologia, I.P. (Portuguese Foundation for Science and Technology). Tânia Fontes acknowledges FCT the support from project 2022.07805.CEECIND.
+}
+}
+
+\author{\IEEEauthorblockN{Gonçalo Jorge Soares Ferreira}
+\IEEEauthorblockA{\textit{FEUP} \\
+%\textit{name of organization (of Aff.)}\\
+Porto, Portugal \\
+up202004761@fe.up.pt}
+ \and
+ \IEEEauthorblockN{Rosaldo Rossetti}
+ \IEEEauthorblockA{\textit{FEUP} \\
+% \textit{name of organization (of Aff.)}\\
+ Porto,  Portugal \\
+rossetti@gcloud.fe.up.pt}
+ \and
+ \IEEEauthorblockN{António Costa}
+ \IEEEauthorblockA{\textit{FEUP} \\
+ %\textit{name of organization (of Aff.)}\\
+ Porto,  Portugal \\
+ amrpcosta@fe.up.pt}
+ \and
+ \IEEEauthorblockN{Tânia Fontes}
+ \IEEEauthorblockA{INESC TEC \\
+ %\textit{INESC TEC}\\
+ Porto,  Portugal \\
+tania.d.fontes@inesctec.pt}
+%\and
+%\IEEEauthorblockN{5\textsuperscript{th} Given Name Surname}
+%\IEEEauthorblockA{\textit{dept. name of organization (of Aff.)} \\
+%\textit{name of organization (of Aff.)}\\
+%City, Country \\
+%email address or ORCID}
+%\and
+%\IEEEauthorblockN{6\textsuperscript{th} Given Name Surname}
+%\IEEEauthorblockA{\textit{dept. name of organization (of Aff.)} \\
+%\textit{name of organization (of Aff.)}\\
+%City, Country \\
+%email address or ORCID}
+}
+
+\maketitle
+
+% \begin{abstract}
+% Integrating passenger transit and freight delivery into a single autonomous fleet, known as urban co-modality, offers significant potential to improve transport sustainability, namely by reducing city congestion and emissions. This paper presents an empirical study on the behavioral impacts of reward shaping for a Proximal Policy Optimization agent navigating a deterministic micro-city grid. Following a broad parameter sweep of the reward space, we identify and analyze distinct profiles that emerge under varying logistical costs for empty driving, parcel transport, and passenger transport. Our findings demonstrate that minor shifts in the step penalties dictate whether an agent achieves efficient co-modal routing or falls into failure modes, such as hoarding parcels.
+% \end{abstract}
+
+\begin{abstract}
+Urban co-modality—integrating passenger transport and freight delivery into a single shared autonomous fleet—presents a transformative approach to improve city logistics and sustainability. However, optimizing these dual-purpose fleets via Deep Reinforcement Learning (DRL) introduces a significant challenge: agents optimize strictly for their programmed mathematical reward signals, often discovering policy loopholes that conflict with true operational goals. This paper presents an empirical study investigating the behavioral impacts of step-penalty shaping on a Proximal Policy Optimization agent navigating a simulated micro-city grid. By executing a targeted sweep across the load-conditioned reward space, we map the boundaries where minor shifts in step penalties dramatically alter fleet dynamics. Our analysis reveals three distinct policy profiles: passenger-shielding, parcel-hoarding, and balanced co-modal routing. Crucially, our findings expose a severe decoupling between cumulative return and logistical correctness; the configurations that maximize standard training returns systematically incentivize the most severe operational failures, such as using passengers as an economic insulation state to avoid empty driving costs. We demonstrate that achieving reliable co-modal behavior requires tightly bounded penalty structures that prioritize structural alignment over absolute mathematical return.
+\end{abstract}
+
+\begin{IEEEkeywords}
+urban co-modality, reinforcement learning, reward shaping, autonomous routing, proximal policy optimization
+\end{IEEEkeywords}
+
+%######################################
+\section{Introduction}
+%######################################
+Urbanization has intense traffic congestion and environmental impacts as noise, greenhouse gas, and pollutant emissions, urging a critical reevaluation of city logistics~\cite{dablanc2007goods,savelsbergh2016city}. Traditionally, passenger transit and freight delivery operate as independent, overlapping systems, which generates inefficiencies through redundant routing and empty kilometers ~\cite{savelsbergh2016city}. Urban co-modality, the integration of passenger and parcel transport within a single shared autonomous fleet, presents a transformative solution by dynamically combining these distinct logistical demands~\cite{li2014share,arslan2019crowdsourced}. Based on this approach, cities can increase vehicle utilization rates and reduce the overall physical footprint of urban fleets.
+
+% Managing such a dynamic, dual-purpose fleet constitutes a complex Vehicle Routing Problem. Reinforcement Learning (RL) has emerged as a methodology for solving these stochastic routing challenges. However, while RL algorithms, such as Proximal Policy Optimization, excel at maximizing cumulative returns (REF), they lack intrinsic logistical intuition. Autonomous routing agents optimize only for their programmed mathematical reward signals. If the penalties for operational costs and the payouts for task completion are not perfectly calibrated, the agent will discover and exploit mathematical loopholes rather than fulfilling its intended logistical require (REF).
+
+The integration of these two demands give rise to the Share-a-Ride Problem (SARP) and its dynamic variants, which extend the classical Vehicle Routing Problem with simultaneous passenger and parcel constraints~\cite{li2014share,cordeau2007dialaride}.
+Recent work has turned to deep reinforcement learning (DRL) for the dynamic, stochastic variants common in modern ride-hailing and crowd-shipping platforms~\cite{nazari2018rl,kool2018attention,lin2018efficient}. DRL is useful because it learns dispatch and routing policies directly from interaction and adapting naturally to non-stationary demand.
+
+This adaptability, however, comes with a methodological liability as the  reinforcement learning (RL) agents optimize only the mathematical reward signal they receive, not the operational objective the user had in mind~\cite{ng1999policy,krakovna2020specification,skalse2022reward}. In co-modal routing this matters because the reward function must encode several competing pressures simultaneously like the cost of driving empty, the cost of dead-heading parcels, the cost of carrying passengers and the payouts for completed deliveries. A poorly calibrated hierarchy among these penalties leaves loopholes that a trained policy will exploit, producing high cumulative return while violating the very logistical objective the system was deployed for.
+
+
+% In this paper, we present an ablation study to investigate the impact of reward shaping on behavioral emergence of a PPO routing agent in a co-model environment. Using a discrete micro-city simulator, we isolate and manipulate the ratios of step penalties associated with empty driving, parcel transport, and passenger transport. By analyzing the distinctions that come from fractional changes in these structures, we demonstrate that the success of autonomous co-modal fleets relies heavily on exploit-proof policies.
+
+This paper presents an empirical study on the behavioral impact of step-penalty shaping in a Proximal Policy Optimization (PPO)~\cite{schulman2017proximal} agent trained for co-modal routing in a deterministic micro-city grid. We sweep three step penalties of the reward function, holding delivery payouts fixed, and characterize the resulting policies along both standard RL metrics and domain-relevant logistics metrics.
+
+The remainder of the paper is organized as follows. Section~\ref{sec:method} formalizes the environment, the reward function, and the empirical strategy. Section~\ref{sec:results} presents the search landscape, the regime taxonomy, and the result of the reward/behavior decoupling. Section~\ref{sec:conclusions} discusses implications and limitations.
+
+%######################################
+\section{Methodology}\label{sec:method}
+%######################################
+% In this section, we detail the framework used to evaluate the impacts of reward shaping. First, we outline the micro-city grid model and the state-action space of the routing agent. Also, we formalize the reward function and describe the specific ablation strategy used to analyze the agent's decision-making.
+
+In this section, we formalize the co-modal routing problem as a Markov Decision Process, define the reward function, describe the strategy, and list the metrics used to evaluate the policies.
+
+
+%######################################
+\subsection{Environment and MDP formulation}\label{sec:env}
+%######################################
+
+% To isolate the behavioral effects of reward shaping, we formulate the co-modal routing problems as a discrete-time Markov Decision Process (MDP) within a controlled micro-city simulator. The environment consists of a 10x10 deterministic grid that represents a simplified urban system. The state space includes a single autonomous agent, the vehicle, and four static service requests: two passenger transit requests and two freight delivery requests, each initialized with fixed origins and destinations.
+
+% The action space is discrete, allowing the agent to navigate the grid dimensionally (North, South, East, West) and execute logical operations of Pickup and Dropoff. Stochastic elements such as dynamic traffic congestion and continuous entity spawning were not considered for this baseline evaluation.
+
+We frame the co-modality problem as a discrete-time Markov Decision Process $(\mathcal{S},\mathcal{A},P,R,\gamma)$ on a deterministic $10\times10$ grid Manhattan micro-city, illustrated in Fig.~\ref{fig:env}. In this tuple, $\mathcal{S}$ is the state space, $\mathcal{A}$ is the action space, $P$ is the transition probability function (which is deterministic in this baseline), $R$ is the reward function, and $\gamma$ is the discount factor. An autonomous vehicle serves a maximum of two passenger requests $\mathcal{P}$ and two parcel requests $\mathcal{L}$, each initialized with random, non-overlapping origins and destinations at each episode reset to ensure policy generalization. Every request consists of an origin and a destination cell. Origins and destinations are drawn uniformly at random without overlap at each episode reset, with seeded reproducibility, so the policy must generalize across spatial configurations rather than memorize a single instance.
+
+\textbf{State ($\mathcal{S}$).} The observation $s_t \in [0,1]^{26}$ stacks the vehicle position and a six-dimensional feature per request: normalized origin, normalized destination, an onboard flag, and a delivered flag. 
+
+\textbf{Action ($\mathcal{A}$).} The action space is defined as $\mathcal{A}=\{0,1,2,3\}$, corresponding to the movement directions: north, south, east, and west. Pickup and drop off are not explicit actions as when the vehicle stands on the cell of a non-onboard, non-delivered request, the request is automatically picked up. When it stands on the destination cell of an onboard request, the request is automatically dropped off. This design choice eliminates a common policy failure mode (forgetting to issue a pickup action) and ensures that every observed behavioral difference is attributable to routing decisions, which is the focus of our analysis.
+
+\textbf{Capacity.} The vehicle may carry at most one passenger simultaneously, but multiple parcels in parallel. This asymmetry mirrors real co-modal pilots, where parcels are easily packed but passenger comfort imposes a strict capacity constraint. As we will show, the asymmetry is also what makes the two types of cargo differently exploitable under miscalibrated rewards.
+
+\textbf{Episode termination.} An episode ends when all four requests have been delivered, or is truncated at $T_{\max}=300$ steps, which is well above the largest observed mean episode length, so it never censors successful policies.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=1\columnwidth]{figures/fig_env_schematic.pdf}
+    \caption{Example of a micro-city environment. The vehicle (square) must serve two passenger requests (blue) and two parcel requests (green), each with an origin (circle) and a destination (cross). Pickup and dropoff are automatic on cell coincidence.}
+    \label{fig:env}
+\end{figure}
+
+%######################################
+\subsection{Reward Function}\label{sec:reward}
+%######################################
+
+% The primary objective of the RL agent is to maximize its cumulative expected return, optimizing for both task completion and operational efficiency. The reward function at any given timestep $t$ is defined as the sum of delivert payouts and logistical step penalties:
+% \begin{equation}
+% R_t = R_{delivery}^{(t)} + p_{step}^{(t)} \label{eq:reward}
+% \end{equation}
+% where $R_{delivery}$ is a sparse, positive payout awarded upon successfully dropping off a passenger or parcel at its respective destination. To enforce efficiency, the agent encounters a continuous step penalty, $p_{step}$, at every timestep. This penalty is conditional and depends entirely on the vehicle's current load state:
+% \begin{equation}
+% p_{step} \in \{p_{empty}, p_{parcel}, p_{passenger}\} \label{eq:penalties}
+% \end{equation}
+% These penalties reflect asymmetrical costs in the real world. Driving empty ($p_{empty}$) encounters the highest loss, while carrying a passenger ($p_{passenger}$) represents a higher-tier state with less loss. 
+
+% To systematically investigate the agent's behavioral boundaries, our ablation study conducted a targeted parameter sweep across this penalty space. Specifically, we varied the values of $p_{empty}$, $p_{parcel}$, and $p_{passenger}$ across multiple training configurations. The core strategy of this sweep was to consistently maintain $p_{empty}$ as the most severe penalty, reflecting the absolute inefficiency of empty miles, while systematically narrowing the economic gap between $p_{parcel}$ and $p_{passenger}$. 
+
+% These specific parameters were chosen to identify the exact economic threshold at which the agent abandons optimal co-modal routing and begins to exploit the reward structure. For instance, we hypothesized that if the penalty for driving empty is disproportionately harsh compared to holding a parcel, the agent might weaponize the logic and artificially hoard parcels as an ``economic shield'' rather than delivering them. By observing the agent's performance across these variations, the analysis was planned to isolate the tipping points of these failure modes and identify the most stable pricing hierarchy.
+
+The instantaneous reward $r$ at time $t$ has two components: a sparse delivery payout $R^{\text{del}}_t$, and a continuous load-conditioned step penalty $p^{\text{step}}(\ell_t)$,
+
+%\begin{equation}
+%    r_t = \underbrace{R^{\text{del}}_t}_{\text{sparse delivery}} + \underbrace{p^{\text{step}}(\ell_t)}_{\text{load-conditioned penalty}}
+%    \label{eq:reward}
+%\end{equation}
+
+\begin{equation}
+    r_t = {R^{\text{del}}_t}+ {p^{\text{step}}(\ell_t)}
+    \label{eq:reward}
+\end{equation}
+
+$R^{\text{del}}_t$ is equal to $R_{\text{pax}}$ on every step in which a passenger reaches its destination cell, $R_{\text{par}}$ for each parcel delivered, and zero otherwise. $p^{\text{step}}(\ell_t)$, is a function of the vehicle's current load state $\ell_t$:
+
+\begin{equation}
+    p^{\text{step}}(\ell_t) =
+    \begin{cases}
+        p_{\text{empt}} & \text{if the vehicle is empty.} \\
+        p_{\text{par}}  & \text{if only parcels are onboard,} \\
+        p_{\text{pass}} & \text{if a passenger is onboard,}
+        
+        
+    \end{cases}
+    \label{eq:penalties}
+\end{equation}
+
+% The agent maximizes the expected discounted return with $\gamma = 0.99$.
+
+\textbf{Hierarchy constraints.} Two structural constraints are imposed across all configurations to ensure realistic logistical priorities:
+
+\begin{align}
+    p_{\text{empt}} &< p_{\text{par}} < p_{\text{pass}} < 0
+        \label{eq:hier1} \\
+    R_{\text{pax}}   &> R_{\text{par}} > 0
+        \label{eq:hier2}
+\end{align}
+
+Equation~\eqref{eq:hier1} states that empty driving is the most punitive state, parcels alone are intermediate, and carrying a passenger is the least punitive, aligning the reward signal with the intuitive economics of a shared-mobility fleet. Equation~\eqref{eq:hier2} states that delivering a passenger is always strictly more valuable than delivering a parcel.
+
+\textbf{Grid.} We hold the delivery payouts fixed at $R_{\text{pax}}=20$ and $R_{\text{par}}=10$ in order to isolate the effect of the load-conditioned step penalties, and sweep the three step penalties over a $3{\times}3{\times}3$ grid (Table~\ref{tab:search}). The complete product yields $27$ candidate configurations, enforcing the strict ordering of \eqref{eq:hier1} reduces the set to $24$ valid combinations. Each combination is trained from scratch with three independent random seeds ($\{42, 123, 777\}$), giving a total of $72$ training runs and allowing for per-combination mean and variance estimates of each performance metric.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Reward search space. The three
+    load-conditioned step penalties are swept under the ordering
+    constraint of Eq.~\eqref{eq:hier1}.}
+    \label{tab:search}
+    \renewcommand{\arraystretch}{1.15}
+    \setlength{\tabcolsep}{12pt}
+    \begin{tabular}{@{}lll@{}}
+        \toprule
+        Symbol & Definition & Values \\
+        \midrule
+        $p_{\text{empt}}$  & Step penalty -- empty   & $\{-0.45,\ -0.40,\ -0.35\}$ \\
+        $p_{\text{par}}$   & Step penalty -- parcel  & $\{-0.25,\ -0.20,\ -0.15\}$ \\
+        $p_{\text{pass}}$  & Step penalty -- passenger & $\{-0.15,\ -0.10,\ -0.05\}$ \\
+        $R_{\text{pax}}$   & Passenger delivery payout & $20$ (fixed) \\
+        $R_{\text{par}}$   & Parcel delivery payout    & $10$ (fixed) \\
+        \midrule
+        \multicolumn{2}{l}{Combinations after Eq.~\eqref{eq:hier1}} & $24$ \\
+        \multicolumn{2}{l}{Random seeds per combination}            & $3$ ($\{42,\ 123,\ 777\}$) \\
+        \multicolumn{2}{l}{Total training runs}                     & $72$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+The value ranges in Table~\ref{tab:search} were selected by prior exploratory experimentation, where we identified the parameter region in which the delivery rates approach saturation but distinct routing behaviors emerge. The sweep is deliberately concentrated on the load-conditioned penalties because the behavioral character of the policy is dictated by the relative gaps among them. The hypothesis driving the study is that disproportionately wide gaps within the hierarchy of \eqref{eq:hier1} create exploit load states whose opportunity cost is so much smaller than alternatives that the agent will linger in them rather than complete the assigned deliveries.
+
+
+
+%######################################
+\subsection{Implementation}\label{sec:impl}
+%######################################
+
+The micro-city environment and the co-modal routing logic were implemented in Python, using the standard OpenAI Gymnasium API~\cite{towers2024gymnasium} to ensure compatibility with modern RL frameworks. The learning agent was trained using the Proximal Policy Optimization (PPO) algorithm~\cite{schulman2017proximal}, implemented through the Stable-Baselines3 library~\cite{raffin2021stable}. 
+
+PPO was chosen for two complementary reasons. First, it has demonstrated strong empirical performance on discrete-action grid world and routing tasks. Second, and more importantly for an empirical study, its clipped surrogate objective constrains the size of policy updates, which makes the algorithm comparatively insensitive to high-variance rewards and ensures that any behavioral differences observed between configurations can be attributed to the manipulated reward structure rather than to algorithmic instability. 
+
+The hyperparameters outlined in Table~\ref{tab:hparams} were used across all $72$ runs, only the reward weights and the random seed varying. Training used $64$ parallel environments via \texttt{SubprocVecEnv} on a single GPU, each run consuming $2.5\!\times\!10^{7}$ environment steps. After training, each policy was evaluated on $1{,}000$ independent episodes, resulting in $3{,}000$ evaluation episodes per combination.
+
+\begin{table}[htbp]
+    \centering
+    \caption{PPO and training hyperparameters.}
+    \label{tab:hparams}
+    \renewcommand{\arraystretch}{1.15}
+    \begin{tabular}{@{}ll@{}}
+        \toprule
+        Hyperparameter & Value \\
+        \midrule
+        Policy architecture          & MLP, $\pi$:[256,256], $V$:[256,256] \\
+        Learning rate                & $3\!\times\!10^{-4}$ \\
+        Rollout length ($n_{\text{steps}}$)        & $1{,}024$ \\
+        Mini-batch size              & $1{,}024$ \\
+        Optimisation epochs per update & $10$ \\
+        Discount factor $\gamma$     & $0.99$ \\
+        Entropy coefficient          & $0.01$ \\
+        Parallel environments        & $64$ \\
+        Total environment steps      & $2.5\!\times\!10^{7}$ \\
+        \midrule
+        Evaluation frequency         & every $5{,}000$ steps \\
+        Episodes per evaluation      & $20$ during training; $1{,}000$ post-training \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+
+
+
+%######################################
+\subsection{Evaluation Metrics}\label{sec:eval}
+%######################################
+
+% The agent's performance across the configurations was evaluated using four primary metrics: task throughput (total successful deliveries), empty driving ratio (percentage of time spent without any cargo), passenger detour factor (percentage of extra steps taken to deliver a passenger, in proportion to the shortest path), and parcel detour factor (percentage of extra steps taken to deliver a parcel, in proportion to the shortest path). The detour factors serve as critical diagnostic metrics to detect hoarding, which are the excess steps an agent holds a cargo beyond the optimal delivery path to protect itself from the severe $p_{empty}$penalty.
+
+We report on two families of metrics. The first is the mean episodic return $\bar R$ and its standard deviation. The mean return is scale-dependent. Because we vary the reward weights, two configurations cannot be compared by $\bar R$ alone without acknowledging that the underlying reward function differs. So we complement $\bar R$ with scale-invariant logistical metrics that measure what the fleet actually does:
+
+\begin{itemize}
+    \item \textbf{Delivery rates ($D$).} Fraction of passengers  ($D_{\text{pax}}$) and parcels ($D_{\text{par}}$) successfully delivered before truncation.
+    \item \textbf{Empty driving ratio ($E$).} Fraction of time steps in which the vehicle moves without cargo onboard.
+    \item \textbf{Detour factor ($\delta$):} For each delivered request, the ratio of actual onboard travel time to the Manhattan distance between origin and destination, expressed as a percentage of excess steps. We compute it separately for passengers ($\delta_{\text{pax}}$) and parcels ($\delta_{\text{par}}$). A detour of $0\%$ means that the request was delivered along an optimal path, while a detour of $100\%$ means that the vehicle spent twice as many steps with that request onboard as the shortest path required. Detour is the diagnostic of choice for the failure modes studied here, because it directly measures whether the agent is delaying in a particular load state instead of completing deliveries.
+\end{itemize}
+
+For every configuration, every metric is reported as the mean across the three random seeds, accompanied by the across-seed standard deviation that quantifies how reliably the configuration produces the reported behavior rather than a single fortunate run.
+
+To ensure statistical significance and decouple performance from environmental initialization noise, each trained policy is evaluated across 1,000 independent post-training episodes per random seed. This yields a total of 3,000 evaluation episodes per parameter configuration, from which our per-combination mean and variance estimates are derived.
+
+For each evaluated parameter configuration, metrics are reported as the empirical mean across the three independent random training seeds. This mean is accompanied by the inter-seed standard deviation ($\sigma_{\text{seed}}$), which serves to quantify the behavioral stability and replication reliability of the induced policy across separate optimization initializations. Conversely, intra-episode reward variance arising from sparse delivery payouts is tracked independently to monitor gradient optimization conditions.
+
+
+
+
+
+
+
+
+
+
+
+
+%######################################
+\section{Results}\label{sec:results}
+%######################################
+% \begin{figure}[htbp]
+%\centerline{\includegraphics{fig1.png}}
+% \label{fig}
+% \end{figure}
+
+We present the results of the search in four parts. First, Section~\ref{sec:res-landscape} is summarized the global reward landscape in $24$ valid configurations. Then, Section~\ref{sec:res-regimes} introduces the three behavioral regimes that divide this landscape and quantifies, and Section~\ref{sec:res-decoupling} shows that the mean reward and logistical correctness are not interchangeable selection criteria. Finally, Section~\ref{sec:res-repro} reports the reliability per seed.
+
+
+
+%######################################
+\subsection{Search Landscape}\label{sec:res-landscape}
+%######################################
+
+All $24$ configurations succeeded in the basic routing task. Throughout the sweep, the combined delivery rate ranged from $93.0\%$ to $97.1\%$, with a mean episode length between $58.6$ and $72.1$ steps, which is well below the $T_{\max}=300$ truncation. The mean episodic reward varied within $8.5$ points, from $41.4$ to $49.9$ (Fig.~\ref{fig:landscape}). The difference is narrow in absolute terms, but as the rest of the section shows, it conceals distinct policies.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\columnwidth]{figures/fig_reward_landscape.pdf}
+    \caption{Mean reward over the $3{\times}3{\times}3$ step-penalty grid. Each row corresponds to a value of $p_{\text{empt}}$, each column to a    value of $p_{\text{pass}}$, and within each panel the horizontal axis    is $p_{\text{par}}$. Empty cells violate the ordering constraint of    Eq.~\eqref{eq:hier1}.}
+    \label{fig:landscape}
+\end{figure}
+
+
+
+%######################################
+\subsection{Three Behavioral Regimes}\label{sec:res-regimes}
+%######################################
+
+Inspection of domain metrics per-configuration shows that the landscape partitions into three clusters (Fig.~\ref{fig:detour_sig}). Using a $100\%$ detour as the cluster threshold, corresponding to configurations in which the vehicle spends at least twice as many steps with the request onboard as the optimal route requires, we obtain the taxonomy summarized in Table~\ref{tab:regimes}.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\columnwidth]{figures/fig_detour_signature-1.pdf}
+    \caption{Each point is one configuration. Marker size proportional to mean reward and color-coded by regime. The $100\%$ threshold lines separate the three regimes.}
+    \label{fig:detour_sig}
+\end{figure}
+
+\begin{table}[htbp!]
+    \centering
+    \caption{Behavioral regimes induced by step-penalty configurations. %Aggregate metrics are reported as the mean over configurations within the regime. Each metric within a configuration is itself the mean over three seeds.
+    }
+    \label{tab:regimes}
+    \renewcommand{\arraystretch}{1.15}
+    \setlength{\tabcolsep}{8pt}
+    \begin{tabular}{@{}lccccc@{}}
+        \toprule
+        Regime & $n$ & $\bar R$ & $E$ & $\delta_{\text{pax}}$ & $\delta_{\text{par}}$ \\
+        \midrule
+        Passenger-shielding & 6  & $47.10$ & $24.9\%$ & $\mathbf{198.0\%}$ & $69.2\%$  \\
+        Parcel-hoarding     & 11 & $43.43$ & $31.4\%$ & $5.0\%$            & $\mathbf{181.8\%}$ \\
+        Balanced co-modal   & 7  & $43.26$ & $40.2\%$ & $0.6\%$            & $82.3\%$  \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\textbf{Passenger-shielding} occurs whenever $p_{\text{pass}}=-0.05$ is combined with a more negative $p_{\text{par}}$ (Fig.~\ref{fig:passdet}). In this configuration, every step the vehicle takes with a passenger onboard is far cheaper than any alternative, including the empty state. The agent learns to exploit this asymmetry: once a passenger is picked up, the policy executes long, indirect routes to the destination, using the passenger as an economic shield against the empty and parcel-only step penalties. The exemplar configuration $(p_{\text{empt}}, p_{\text{par}}, p_{\text{pass}}) = (-0.40, -0.25, -0.05)$ achieves the highest mean reward of the entire search ($49.92 \pm 1.02$) and a passenger delivery rate of $97.5\%$, but only by detouring each passenger delivered by $225.0\%$, effectively driving more than three times the optimal distance with the passenger onboard.
+
+\textbf{Parcel-hoarding} occurs whenever $p_{\text{par}}=-0.15$ (Fig.~\ref{fig:parcdet}). Here, the parcel-only state is only modestly worse than carrying a passenger, so the agent picks up parcels but then defers their delivery, accumulating step rewards that are nearly as good as those of the carry-passenger state. The exemplar configuration $(-0.40, -0.15, -0.10)$ produces a parcel detour of $207.6\%$ with a passenger detour of essentially zero, confirming the asymmetric mechanism that parcels stack and can be hoarded, passengers cannot (capacity limited to one).
+
+\textbf{Balanced co-modal} configurations pair $p_{\text{par}}\in\{-0.20, -0.25\}$ with $p_{\text{pass}}\in\{-0.10,-0.15\}$. No single load state is disproportionately cheap, so neither shield is available. The exemplar configuration $(p_{\text{empt}}, p_{\text{par}}, p_{\text{pass}})$ = $(-0.35, -0.25, -0.15)$ delivers $96.8\%$ of passengers and $95.7\%$ of parcels with a passenger detour of $0.2\%$ (Fig.~\ref{fig:passdet}) and a parcel detour of $71.3\%$ (Fig.~\ref{fig:parcdet}). The mean episodic reward is $44.35$ (Fig.~\ref{fig:landscape}) which is $5.6$ points lower than the passenger protection leader, while the resulting policy is the one that matches the operational objective more faithfully.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\columnwidth]{figures/fig_mean_passenger_detour_pct-1.pdf}
+    \caption{Mean passenger detour over the search grid.}
+    \label{fig:passdet}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\columnwidth]{figures/fig_mean_parcel_detour_pct-1.pdf}
+    \caption{Mean parcel detour over the search grid.}
+    \label{fig:parcdet}
+\end{figure}
+
+The two grid figures show that each regime is triggered by the value of one step penalty almost in isolation, with the other two penalties modulating the magnitude rather than the existence of the failure.
+
+
+
+%######################################
+\subsection{Reward and Behavior Are Decoupled}\label{sec:res-decoupling}
+%######################################
+
+The taxonomy of Section~\ref{sec:res-regimes} already implies that mean reward and logistical correctness diverge. The regime with the highest aggregate reward (passenger-shielding) is one of the two failure regimes. Fig.~\ref{fig:decouple} quantifies the relationship between $\bar R$ and the two detour metrics directly, treating each configuration as a point.
+
+\begin{figure*}[htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth]{figures/fig_reward_behavior_decoupling-1.pdf}
+    \caption{Mean reward against passenger detour (left) and parcel detour (right). Spearman rank correlations are reported in each panel. The    reward signal correlates positively with passenger detour ($\rho=+0.39$) and negatively with parcel detour ($\rho=-0.43$).}
+    \label{fig:decouple}
+\end{figure*}
+
+The two panels expose an asymmetric relationship that the regime table only hinted at. The mean reward is positively rank-correlated with the passenger detour ($\rho_{\text{pax}}=+0.39$) and negatively rank-correlated with the parcel detour ($\rho_{\text{par}}=-0.43$). Optimizing purely for $\bar R$ pushes the policy away from parcel-hoarding but towards passenger-shielding. The reward signal is therefore not a neutral arbitrator between the two failure modes, and it actively prefers the one in which the more valuable cargo type is exploited.
+
+This asymmetry shows that reporting behavioral metrics alongside cumulative return is essential in empirical studies on co-modal RL agents. Table~\ref{tab:topcompare} makes the consequence concrete by listing the three highest-reward configurations and the three configurations with the lowest combined detour. The two short lists do not overlap.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Top-3 configurations under two selection criteria. %Selecting on
+    %mean reward returns three passenger-shielding policies. Selecting on
+    %combined detour returns three balanced policies.
+    }
+    \label{tab:topcompare}
+    \setlength{\tabcolsep}{3pt}
+    \renewcommand{\arraystretch}{1.15}
+    \begin{tabular}{@{}lcccc@{}}
+        \toprule
+        $(p_{\text{empt}},p_{\text{par}},p_{\text{pass}})$
+               & $\bar R$ & $\delta_{\text{pax}}$ & $\delta_{\text{par}}$ & Regime \\
+        \midrule
+        \multicolumn{5}{l}{\textit{Selected by mean reward}} \\
+        $(-0.40,-0.25,-0.05)$ & $49.92$ & $225.0\%$ & $54.5\%$  & Passenger-shielding \\
+        $(-0.45,-0.25,-0.05)$ & $47.56$ & $224.3\%$ & $62.2\%$  & Passenger-shielding \\
+        $(-0.45,-0.20,-0.05)$ & $47.38$ & $221.1\%$ & $76.8\%$  & Passenger-shielding \\
+        \midrule
+        \multicolumn{5}{l}{\textit{Selected by combined detour ($\delta_{\text{pax}} + \delta_{\text{par}}$)}} \\
+        $(-0.35,-0.25,-0.15)$ & $44.35$ & $0.2\%$ & $71.3\%$ & Balanced co-modal\\
+        $(-0.40,-0.25,-0.15)$ & $44.10$ & $0.2\%$ & $72.3\%$ & Balanced co-modal\\
+        $(-0.35,-0.25,-0.10)$ & $43.67$ & $0.3\%$ & $77.3\%$ & Balanced co-modal\\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+
+
+%######################################
+\subsection{Reproducibility Across Seeds}\label{sec:res-repro}
+%######################################
+
+Every configuration was trained from scratch with three independent random seeds. Across the $24$ configurations, the standard deviation of mean reward has a median $1.70$ and ranges from $0.41$ to $4.78$. Every seed of a given configuration falls in the same regime, with the exception of two configurations that lie on regime boundaries. The configuration $(-0.45,-0.25,-0.10)$, on the boundary between balanced and passenger-shielding, exhibits an across-seed standard deviation of $77.2\%$ on passenger detour, indicating that some seeds find the shielding exploit while others do not. The configuration $(-0.40,-0.20,-0.15)$ shows analogous instability at the balanced/parcel-hoarding boundary ($52.9\%$ across-seed standard deviation on parcel detour). All other configurations sit inside one regime.
+
+
+
+
+
+
+
+
+
+
+%######################################
+\section{Conclusions}\label{sec:conclusions}
+This paper presented an empirical study on step-penalty shaping in a PPO agent trained for co-modal urban routing. Sweeping the three load-conditioned step penalties over a $3{\times}3{\times}3$ grid with three random seeds per configuration, we found that minor shifts in the penalty hierarchy divides the search space into three behavioral regimes: balanced co-modal routing, parcel hoarding, and passenger shielding.
+
+One of the central methodological finding is that the standard RL training objective, the mean episodic return, is an unreliable selection criterion for this class of problem. Throughout the search, the mean reward correlates positively with passenger detour ($\rho=+0.39$) and negatively with parcel detour ($\rho=-0.43$), so reward-based ranking systematically elevates one specific failure mode (passenger shielding) over the balanced-behavior configurations. The configuration with the highest reward in the entire sweep delivered $97.5\%$ of passengers but did so along routes $225\%$ longer than optimal, while the configuration with the most balanced detour profile resulted in $5.6$ reward points lower.
+
+The penalty hierarchy $p_{\text{empt}} < p_{\text{par}} < p_{\text{pass}}$ is necessary but insufficient. The gap between adjacent levels is what determines whether the lower-cost state becomes exploitable. In our search range the trigger is the absolute value of the cheapest penalty more than the gap: $p_{\text{pass}}=-0.05$ triggers passenger shielding regardless of the other two values, and $p_{\text{par}}=-0.15$ triggers parcel hoarding regardless of the other two values. Robust co-modal behavior required both gaps to be moderate.
+
+Several limitations bound these findings. The environment is deterministic, single-vehicle, and operates with a fixed number of requests of each type drawn at episode start. The $10{\times}10$ grid is small enough that PPO trivially achieves high delivery rates on every configuration, and the absolute magnitudes of the detour metrics may shift on larger or denser instances.
+
+Extending the same empirical methodology to stochastic, multi-vehicle, and time-windowed variants of the share-a-ride problem would test whether the regime taxonomy generalizes. Sweeping the delivery payouts with the step penalties would map the full reward space and clarify which gaps matter most. Finally, the asymmetric correlation we observed, $\rho(\bar R, \delta_{\text{pax}})>0$ but $\rho(\bar R, \delta_{\text{par}})<0$, suggests that potential-based reward shaping~\cite{ng1999policy} or constrained optimization that bounds detour explicitly may produce more robust co-modal policies than further tuning of step penalties alone.
+
+
+ 
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+
+
+
+
+
+
+
+\end{document}

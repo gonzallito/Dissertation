@@ -1,0 +1,532 @@
+% \chapter{Conclusões e Trabalho Futuro} \label{chap:concl}
+
+\chapter{Results and Discussion}
+\label{chap:results}
+
+This chapter presents and discusses the experimental results obtained with the methodology described in Chapter~\ref{chap:methodology}. The experiments are organized to answer the research questions in turn. Section~\ref{sec:results-setup} defines the experimental setup and the comparison scenarios. Section~\ref{sec:results-reward-sweep} reports the preliminary reward-shaping study conducted in the deterministic environment, which first exposed the decoupling between numerical reward and operational behavior that motivates the work. Section~\ref{sec:results-viability} establishes the viability of the learned policy by comparing it with the random and greedy baselines in the three scenarios. Section~\ref{sec:results-fleet} examines the system-level benefit of co-modal operation by comparing a single mixed-purpose vehicle against dedicated single-purpose fleets. Section~\ref{sec:results-mechanism} analyzes the co-transport behavior itself through the detour signature, and Section~\ref{sec:results-ablation} isolates the causal role of the load-conditioned reward through the flat-penalty ablation. Section~\ref{sec:results-patience} studies the effect of human-centric time constraints, and Section~\ref{sec:results-discussion} synthesizes the findings and discusses their limitations.
+
+
+
+\section{Experimental Setup}
+\label{sec:results-setup}
+
+All experiments reported in this chapter use the stochastic environment and the PPO configuration described in Chapter~\ref{chap:methodology}, on the $10 \times 10$ grid with two passenger slots and two parcel slots. Three scenarios are distinguished according to the type of demand the vehicle is required to serve. In the \emph{people} scenario, the environment generates only passengers, and the vehicle operates as a conventional ride-hailing service. In the \emph{parcels} scenario, the environment generates only parcels, and the vehicle operates as a pure locker-to-locker delivery service. In the \emph{mixed} scenario, both types of demand are generated simultaneously, and the vehicle must serve them with the same policy. This is the co-modal setting that is the subject of the dissertation, while the two single-purpose scenarios serve as references that represent dedicated fleets.
+
+In each scenario, three policies are compared: the random policy, the greedy nearest-task heuristic, and the PPO policy trained for that scenario, all described in Chapter~\ref{chap:methodology}. Every policy is evaluated over one hundred independent shifts under a common set of seeds, so that the policies encounter the same realizations of demand, and all comparisons are accompanied by the statistical procedures of Section~\ref{sec:metrics-stats}. Unless stated otherwise, the results in Sections~\ref{sec:results-viability}--\ref{sec:results-mechanism} and~\ref{sec:results-ablation} use the baseline configuration without the time-based service constraints. The constraints are introduced specifically in Section~\ref{sec:results-patience}, where their effect is the object of study. Throughout the chapter, the differences reported are described as significant only when supported by the tests of Section~\ref{sec:metrics-stats}, and the effect sizes are quoted to indicate their magnitude.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+\section{Reward Shaping and the Reward--Behavior Decoupling}
+\label{sec:results-reward-sweep}
+
+Before developing the stochastic system that is the focus of this dissertation, a preliminary study was conducted in the deterministic environment of Section~\ref{sec:env-deterministic} to investigate how the structure of the load-conditioned step penalties shapes the behavior the agent learns. The study and its findings have been reported separately~\citep{Ferreira2026}. They are summarized here because they establish the central premise on which the rest of this chapter is built, namely that maximizing the training return is not the same as producing the intended operational behavior. This subsection restates the design and the principal results at the level of detail required for the dissertation to stand on its own.
+
+
+
+\subsection{The Reward Sweep}
+\label{sec:sweep-design}
+
+The study held the delivery payouts fixed, at $20$ for a passenger and $10$ for a parcel, and swept the three load-conditioned step penalties over a $3 \times 3 \times 3$ grid of values: the empty penalty over $\{-0.45, -0.40, -0.35\}$, the parcel-only penalty over $\{-0.25, -0.20, -0.15\}$, and the passenger penalty over $\{-0.15, -0.10, -0.05\}$. The strict ordering that empty driving must be more costly than carrying parcels, which in turn must be more costly than carrying a passenger, reduces the twenty-seven candidate combinations to the twenty-four that respect the hierarchy. Each valid combination was trained from scratch with three independent random seeds, for a total of seventy-two training runs, and each resulting policy was evaluated over a large number of deterministic episodes. Reporting every configuration as a mean across its three seeds, with the inter-seed standard deviation as a measure of reliability, allowed the study to distinguish genuine behavioral regimes from the noise of individual runs.
+
+The choice to sweep only the step penalties, while holding the delivery payouts constant, was deliberate because it isolates the effect of the relative cost of the
+load states, which is the lever hypothesized to govern co-transport behavior. The value ranges were themselves selected through prior exploration, so as to
+concentrate the sweep on the region in which delivery rates are near close but distinct routing behaviors nonetheless emerge. In this way, any behavioral
+difference observed across the grid can be attributed to the relative magnitude of the penalties rather than to a failure to learn the basic task.
+
+
+
+\subsection{Three Behavioral Regimes}
+\label{sec:sweep-regimes}
+
+All twenty-four configurations solved the basic routing task, achieving combined delivery rates between $93.0\%$ and $97.1\%$, and the mean episodic return varied across only a narrow band of roughly eight points. Beneath this superficial uniformity, however, the domain metrics revealed that the configurations partition into three sharply distinct behavioral regimes, distinguished most clearly by the detour factors of the two cargo types as shown in Figure~\ref{fig:reward-regimes}. Table~\ref{tab:regimes} summarizes the three regimes.
+
+\begin{table}[ht]
+  \centering
+  \caption{The three behavioral regimes induced by the load-conditioned step penalties, characterized by mean return $\bar{R}$, empty-driving ratio $E$, and the passenger and parcel detour factors $\delta_{\text{pax}}$ and $\delta_{\text{par}}$. From~\citep{Ferreira2026}.}
+  \label{tab:regimes}
+  \begin{tabular}{lccccc}
+    \toprule
+    \textbf{Regime} & $n$ & $\bar{R}$ & $E$ & $\delta_{\text{pax}}$ & $\delta_{\text{par}}$ \\
+    \midrule
+    Passenger-shielding & $6$  & $47.10$ & $24.9\%$ & $198.0\%$ & $69.2\%$  \\
+    Parcel-hoarding     & $11$ & $43.43$ & $31.4\%$ & $5.0\%$   & $181.8\%$ \\
+    Balanced co-modal   & $7$  & $43.26$ & $40.2\%$ & $0.6\%$   & $82.3\%$  \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The \emph{passenger-shielding} regime arises whenever the passenger penalty is set to its smallest magnitude and combined with a more punitive parcel penalty. Every step taken with a passenger on board is then much cheaper than any alternative, including driving empty, and the agent learns to exploit this. Once a passenger is collected, the policy executes long indirect routes to the destination, using the passenger as an economic shield against the higher penalties of the empty and parcel-only states. The most extreme configuration in this regime detours passengers by $225\%$, driving more than three times the necessary distance with the passenger on board, while still delivering almost all passengers.
+
+The \emph{parcel-hoarding} regime arises whenever the parcel penalty is set to its smallest numbers. The parcel-only state is then only marginally more costly than carrying a passenger, so the agent collects parcels but defers their delivery, accumulating cheap steps while the parcels remain on board. Because the vehicle may carry several parcels at once but only one passenger, this exploit is available to parcels in a way it is not to passengers, as parcels can be stacked and hoarded. The exemplar configuration produces parcel detours above $200\%$ with essentially direct passenger trips, the mirror image of the shielding regime.
+
+The \emph{balanced co-modal} regime arises when no single load state is disproportionately cheap, so that neither shield is available. These configurations deliver both passengers and parcels along routes close to optimal for passengers and moderately extended for parcels, which is precisely the integrated behavior the system is intended to produce. Parcels are bundled into the vehicle's natural movement and incur a reasonable detour, while passengers are served directly. Crucially, this is also the regime with the lowest mean return of all three.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.60\linewidth]{_images/fig_detour_signature-1.pdf}
+  \caption{The three behavioral regimes identified by the deterministic reward sweep, plotted by passenger and parcel detour factor. The balanced co-modal regime (green) is the only that achieves genuine integration while the other two are degenerate. From~\citep{Ferreira2026}.}
+  \label{fig:reward-regimes}
+\end{figure}
+
+
+
+\subsection{Reward and Behavior Are Decoupled}
+\label{sec:sweep-decoupling}
+
+The contrast in Table~\ref{tab:regimes} carries the central message of the preliminary study. The regime that achieves the highest mean return, passenger-shielding, is one of the two operational failure modes, while the regime that behaves most correctly, balanced co-modal, earns the lowest return. Selecting a reward configuration by the standard reinforcement-learning criterion, the mean episodic return, would therefore systematically favor a degenerate policy over a well-behaved one. The study quantified this directly as across the configurations, the mean return is positively rank-correlated with passenger detour and negatively rank-correlated with parcel detour, so that optimizing for return alone pushes the policy away from one failure mode and towards the other rather than towards balanced behavior.
+
+This decoupling between cumulative return and logistical correctness is the finding on which the present dissertation is founded. It demonstrates, in a controlled deterministic setting, that a reward signal which appears reasonable can be maximized by behavior that defeats the operational purpose of the system, and that behavioral metrics such as the detour factor are therefore indispensable alongside the return when evaluating co-modal policies. It also yields a concrete design lesson that is carried forward into the stochastic system which is the strict ordering of the penalties. It is necessary but not sufficient, because it is the size of the gaps between adjacent load states, and not merely their order, that determines whether a state becomes cheap enough to be exploited. A state whose penalty is much smaller than the others invites the agent to linger in it, whether that state is carrying a passenger or holding a parcel.
+
+These lessons directly informed the design of the stochastic environment evaluated in the remainder of this chapter. The reward configuration adopted there places the load-conditioned penalties in the balanced region identified by the sweep, with moderate gaps between adjacent levels, in order to encourage genuine co-transport rather than either shielding or hoarding. The remaining sections examine whether this design, once transferred to a far more demanding stochastic and congested setting, succeeds in producing the intended behavior, how the resulting policy compares with non-learning baselines, and what system-level benefits it delivers.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+\section{Viability of the Learned Policy}
+\label{sec:results-viability}
+
+The first question to resolve is whether the learned policy is genuinely competent. Whether it serves demand effectively and whether it does so by deliberate decision-making rather than by exploiting the mechanics of the environment. This section answers that question by comparing the PPO policy against the random and greedy baselines of Sections~\ref{sec:baseline-random}--\ref{sec:baseline-greedy} in each of the three scenarios. The comparison uses the mean episodic return as a headline figure and the domain metrics to characterize the behavior behind it, with statistical significance assessed as described in Section~\ref{sec:metrics-stats}.
+
+
+
+\subsection{Return Against the Baselines}
+\label{sec:viability-return}
+
+Table~\ref{tab:viability} reports the mean episodic return of the three policies in each scenario, together with the significance and effect size of the PPO advantage over the greedy heuristic. In every scenario the PPO policy substantially outperforms the random baseline, by margins of between one hundred and thirty-seven and two hundred and forty points, all significant at $p < 0.01$ with very large effect sizes. This confirms that the task is far from trivial and that the learned behavior is the product of deliberate control. A vehicle that moves at random achieves a strongly negative return in every scenario, because it accumulates step penalties while completing only the occasional delivery by chance.
+
+\begin{table}[ht]
+  \centering
+  \caption{Mean episodic return ($\pm$ standard deviation) of the random, greedy, and PPO policies across the three scenarios, over one hundred shifts. The final columns report the significance and effect size of the PPO advantage over the greedy heuristic.}
+  \label{tab:viability}
+  \begin{tabular}{lcccc}
+    \toprule
+    \textbf{Scenario} & \textbf{Random} & \textbf{Greedy} & \textbf{PPO} & \textbf{PPO vs.\ Greedy} \\
+    \midrule
+    People  & $-91.15 \pm 27.84$ & $16.32 \pm 41.59$  & $45.94 \pm 39.87$  & $+29.6$, $p<0.01$, $d=0.72$ \\
+    Parcels & $-89.82 \pm 23.78$ & $111.01 \pm 23.97$ & $132.73 \pm 50.86$ & $+21.7$, $p<0.01$, $d=0.54$ \\
+    Mixed   & $-68.32 \pm 27.30$ & $167.54 \pm 28.76$ & $171.52 \pm 59.52$ & $+4.0$, $p=0.50$, $d=0.09$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.85\linewidth]{_images/fig_viability_returns}
+  \caption{Mean episodic return ($\pm$ one standard deviation) of the random, greedy, and PPO policies across the three scenarios, evaluated over 100 shifts each.}
+  \label{fig:viability-returns}
+\end{figure}
+
+
+The comparison against the greedy heuristic is more revealing, and its outcome differs by scenario in a way that is itself informative. In the two single-purpose scenarios the PPO policy significantly outperforms the greedy heuristic, by $29.6$ points in the people scenario and $21.7$ points in the parcels scenario, with medium effect sizes ($d = 0.72$ and $d = 0.54$ respectively). In the mixed scenario, by contrast, the two policies are statistically indistinguishable: the difference of $4.0$ points is not significant ($p = 0.50$), and the effect size is negligible ($d = 0.09$). The learned policy thus matches, but does not exceed, the greedy heuristic when both types of demand are present.
+
+
+
+\subsection{Interpreting the Scenario-Dependent Advantage}
+\label{sec:viability-interpretation}
+
+That the PPO advantage is largest in the single-purpose scenarios and vanishes in the mixed one may at first appear counter-intuitive, since the mixed scenario is the most complex. The explanation lies in the nature of the demand each scenario presents. The people scenario is sparse as passengers appear infrequently, and a myopic dispatcher that simply drives to the nearest request spends much of its time idle or repositioning re-actively. The empty-driving ratio of the people scenario, discussed in Section~\ref{sec:results-fleet}, is by far the highest of the three, which leaves ample room for an anticipatory policy to improve on the heuristic by positioning itself in advance of demand. The learned policy exploits exactly this room, which is why its advantage is greatest where demand is sparsest.
+
+The mixed scenario, in contrast, is dense. With both passengers and parcels arriving, there is almost always a worthwhile task nearby, and the greedy heuristic's rule of serving the nearest appropriate request is close to optimal under such conditions. The opportunity for anticipatory positioning shrinks when the next task is rarely far away, and the learned policy, while it reaches the same level of return, cannot exceed a heuristic that is already near-optimal for the situation.
+
+This scenario-dependent pattern also sets the appropriate expectation for the remainder of the chapter. The case for the co-modal policy does not rest on its outperforming a strong heuristic in return, which it does not always do, but on the operational character of its behavior and on the system-level benefits it delivers, which are the subjects of the following sections.
+
+
+
+\subsection{Service Quality}
+\label{sec:viability-service}
+
+Beneath the return, the learned policy achieves a high standard of service in all three scenarios. In the mixed scenario it delivers $86.7\%$ of the passengers and $70.6\%$ of the parcels that appear, for a combined delivery rate of $78.7\%$. In the single-purpose scenarios the relevant rates are $89.6\%$ for passengers in the people scenario and $80.6\%$ for parcels in the parcels scenario. The slight reduction in each type's delivery rate when moving from a dedicated scenario to the mixed one, from $89.6\%$ to $86.7\%$ for passengers and from $80.6\%$ to $70.6\%$ for parcels, is the expected cost of dividing a single vehicle's attention between two streams of demand. The central question, addressed in the next section, is whether the gains of serving both streams with one vehicle outweigh this modest loss in per-stream service.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+\section{System-Level Benefit of Co-Modal Operation}
+\label{sec:results-fleet}
+
+The previous section established that the learned mixed policy serves both types of demand competently, matching a strong heuristic in return while incurring only a modest reduction in per-stream delivery rates. This section addresses the question that motivates the entire system, which is whether serving people and parcels with a single shared vehicle is better, at the level of the transport system, than operating two dedicated single-purpose vehicles. The comparison is framed as a choice an operator might face, namely whether to deploy one mixed-purpose vehicle or a pair of specialized vehicles, one for passengers and one for parcels, and it is evaluated on the throughput, efficiency, environmental, and economic metrics of Section~\ref{sec:eval-method}.
+
+\subsection{The Comparison}
+\label{sec:fleet-comparison}
+
+The dedicated fleet is represented by the two single-purpose PPO policies of the people and parcels scenarios, operating independently. Its combined performance is obtained by summing the two vehicles' contributions, and its per-vehicle figures by averaging across the two. The mixed fleet is the single PPO policy of the mixed scenario. Table~\ref{tab:fleet} and Figure~\ref{fig:fleet-comparison} set the two side by side.
+
+\begin{table}[ht]
+  \centering
+  \caption{One mixed-purpose vehicle compared with a dedicated fleet of two single-purpose vehicles (one for passengers, one for parcels), per shift. The final column expresses the per-vehicle advantage of the mixed configuration.}
+  \label{tab:fleet}
+  \begin{tabular}{lccc}
+    \toprule
+    \textbf{Metric} & \textbf{Mixed (1 veh.)} & \textbf{Dedicated (2 veh.)} & \textbf{Per-vehicle advantage} \\
+    \midrule
+    Passengers delivered      & $5.89$  & $6.94$  & $-1.05$ \\
+    Parcels delivered         & $7.20$  & $12.83$ & $-5.63$ \\
+    Total deliveries          & $13.09$ & $19.77$ & $-51\%$ \\
+    Per-vehicle deliveries    & $13.09$ & $9.89$  & $+32.4\%$ \\
+    Empty-driving ratio       & $29.1\%$ & $55.1\%$ & $-26\%$ \\
+    Emissions per delivery    & $21.16$ & $24.23$ & $-12.7\%$ \\
+    Profit per shift          & $44.61$ & $14.50$ & $+515\%$ \\
+    Vehicles required         & $1$     & $2$     & $-50\%$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.95\linewidth]{_images/fig_fleet_comparison}
+  \caption{System-level comparison of a single mixed-purpose vehicle against a dedicated two-vehicle fleet (one for passenger-only, one for parcel-only). Panels show deliveries per vehicle, empty-driving ratio, emissions per delivery, and profit per vehicle.}
+  \label{fig:fleet-comparison}
+\end{figure}
+
+Clearly, the dedicated fleet appears to be superior in raw throughput as two vehicles deliver $19.77$ items per shift against the single vehicle's $13.09$. This comparison is, however, between one vehicle and two, and the operator's decision concerns the resources required to serve demand, not the output of an arbitrary number of vehicles. The meaningful comparison is therefore on a per-vehicle basis, and on that basis the picture reverses because the single mixed vehicle completes $13.09$ deliveries, against an average of $9.88$ per vehicle in the dedicated fleet, a per-vehicle advantage of $32.4\%$. One mixed vehicle does substantially more useful work than the average dedicated vehicle, because it is always looking for one type of demand it is permitted to serve.
+
+
+
+\subsection{Efficiency and Emissions}
+\label{sec:fleet-efficiency}
+
+The source of this advantage is visible in the empty-driving ratio. The mixed vehicle travels without any cargo for only $29.1\%$ of its time, against an average of $55.1\%$ for the dedicated vehicles. The dedicated passenger vehicle spends most of its time empty, because passenger demand alone is too sparse to keep it occupied while the dedicated parcel vehicle fares better but still idles. The mixed vehicle fills these gaps by carrying parcels through the periods when no passenger is available and by collecting parcels along the routes it travels for passengers, converting what would otherwise be empty running into productive delivery. This is the operational essence of co-transport, and the empty-driving ratio is its clearest single measure.
+
+Because the environmental cost is approximated by distance traveled, the reduction in empty running translates directly into an environmental gain. The mixed vehicle emits the equivalent of $21.16$ distance units per delivery, against $24.23$ for the dedicated fleet, a reduction of $12.7\%$ in emissions per unit of service. The mixed policy is thus not merely doing more work per vehicle but doing it more cleanly per delivery, because a larger share of every kilometer traveled is spent carrying something useful. For a city seeking to reduce the environmental burden of its transport system, this per-delivery reduction is the relevant figure.
+
+
+
+\subsection{Economic Outcome}
+\label{sec:fleet-economic}
+
+The economic model of Section~\ref{sec:metrics-economic} combines these effects into the profit per shift. The mixed vehicle earns a profit of $44.61$ per shift, against a combined $14.50$ for the two dedicated vehicles, and on a per-vehicle basis the advantage is large: the dedicated fleet earns only $7.25$ per vehicle, so the mixed vehicle is more than five times as profitable per vehicle. This striking figure must be interpreted with care, and it is reported with an explicit caveat. The magnitude of the multiple is sensitive to the chosen tariff and operating cost, and in particular to the fact that the dedicated vehicles operate close to break-even under the calibration adopted, which inflates any ratio taken against their profit. The direction of the result is robust, since it follows directly from the higher utilization and throughput of the mixed vehicle, but the precise multiple should be read as illustrative rather than as a precise economic forecast.
+
+The more defensible economic statement is therefore the one expressed in absolute terms and in vehicle count. A single mixed vehicle generates more total profit than two dedicated vehicles combined, while requiring half the fleet, half the drivers, and roughly half the capital. Even setting aside the sensitivity of the profit multiple, the reduction from two vehicles to one to serve the same demand is a first-order operational saving whose value does not depend on the fine detail of the tariff. Taken together, the throughput, efficiency, emissions, and economic results provide a consistent answer to the third research question: co-modal operation delivers a genuine system-level benefit, concentrated not in the raw volume of service but in the efficiency with which a vehicle is used.
+
+
+
+\subsection{Discussion}
+\label{sec:fleet-discussion}
+
+It is worth connecting this result back to the viability comparison of Section~\ref{sec:results-viability}. There, the learned mixed policy only matched the greedy heuristic in return, which might have seemed a disappointing outcome. The fleet comparison re-frames that finding. The value of the co-modal policy was never going to manifest as a higher return against a strong heuristic in a dense scenario. It manifests instead as the ability to serve two streams of demand with one vehicle at high utilization, which is a property of the co-modal formulation itself rather than of the margin by which one policy beats another. The contribution of learning, established in Section~\ref{sec:results-viability}, is that a single policy can be trained to serve this combined demand competently at all and the contribution of the co-modal design, established here, is that doing so is markedly more efficient than the dedicated alternative. The two findings are complementary, and together they make the case for the approach.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+\section{The Co-Transport Mechanism}
+\label{sec:results-mechanism}
+
+The preceding sections established that the mixed policy is efficient at the level of the system, but efficiency alone does not reveal how the policy achieves it. This section examines the behavior directly, in order to confirm that the efficiency arises from genuine co-transport, that is, from bundling parcels into the journeys the vehicle makes to serve passengers, rather than from the vehicle simply alternating between two tasks in sequence. The detour factor introduced in Section~\ref{sec:metrics-domain} provides the decisive evidence, because it measures how far a delivered request travels relative to the shortest path between its origin and destination, and is therefore a direct signature of whether a request is carried along an indirect shared route.
+
+
+
+\subsection{The Detour Signature}
+\label{sec:mechanism-detour}
+
+The argument rests on comparing the parcel detour in the mixed scenario with the parcel detour in the dedicated parcels scenario, where co-transport is by construction impossible. In the parcels-only scenario the vehicle serves parcels exclusively, so each parcel is carried along a route chosen solely for its own delivery. The observed parcel detour of $155\%$ in that scenario therefore represents the baseline indirection of a policy that is optimizing parcel delivery in isolation, including the moderate detours incurred when several parcels are batched together. In the mixed scenario, on the contrary, the parcel detour increases to $279\%$, almost twice as large. A parcel delivered by the mixed policy travels, on average, far further relative to its direct route than a parcel delivered by the dedicated policy.
+
+This increase is the behavioral fingerprint of co-transport. The only structural difference between the two scenarios is the presence of passengers in the mixed case, so the additional indirection that parcels experience there can only be explained by parcels being carried along routes that are shaped by passenger service. The mixed policy collects a parcel and retains it while it diverts to collect or deliver a passenger, releasing the parcel at its locker when the route happens to pass nearby. The parcel consequently follows a long, passenger-driven path rather than a direct one. The dedicated policy, having no passengers to serve, has no reason to impose such detours and delivers parcels comparatively directly.
+
+
+
+\subsection{Asymmetry Between Passengers and Parcels}
+\label{sec:mechanism-asymmetry}
+
+The passenger detour behaves quite differently, and the contrast is itself informative. In the mixed scenario the passenger detour is $57.8\%$, far smaller than the parcel detour of $279\%$, and comparable to the level a passenger-only policy exhibits. The mixed policy thus keeps passenger trips relatively direct while allowing parcel trips to absorb the indirection required to combine the two services. This asymmetry is exactly the behavior the reward function was designed to encourage, and it reflects the structure of the problem on two counts. First, passengers are the more valuable demand and are subject to the greater urgency, so carrying them directly protects the more important service. Second, the vehicle may hold only one passenger but several parcels, so it is the parcels that have the flexibility to be carried along shared routes, while the single passenger seat is best occupied for as short a time as possible.
+
+The policy has therefore discovered, from the reward signal alone, a division of roles between the two cargo types that mirrors the logic a human logistician might apply which is keeping the premium, time-sensitive, single-occupancy service direct, and use the flexible, lower-priority, multi-occupancy cargo to fill the spare capacity along the way. That this division emerges without being explicitly programmed, as a consequence of the load-conditioned reward and the on-board capacity constraints, is one of the more substantial findings of this work.
+
+
+
+\subsection{Relation to the Preliminary Study}
+\label{sec:mechanism-relation}
+
+This result also vindicates, in the stochastic setting, the design lesson drawn from the deterministic reward sweep of Section~\ref{sec:results-reward-sweep}. There, the balanced co-modal regime was characterized by direct passenger trips and moderately extended parcel trips, and it was selected as the target for the stochastic reward configuration precisely because it represented genuine integration rather than shielding or hoarding. The detour signature observed here, direct passengers and substantially detoured parcels, is the stochastic counterpart of that balanced regime, confirming that the reward design transferred its intended behavioral character from the controlled deterministic environment to the far more demanding stochastic one. The next section strengthens this claim into a causal one, by showing that removing the load-conditioned structure of the reward removes some of the co-transport behavior as well.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+\section{Ablation: The Causal Role of the Load-Conditioned Reward}
+\label{sec:results-ablation}
+
+The evidence presented so far is consistent with the hypothesis that the load-conditioned step penalty is responsible for the co-transport behavior, but it remains correlational: the policies examined were all trained with the tiered penalty, so the possibility cannot be excluded that any reasonable penalty would produce the same behavior. This section closes that gap with a controlled ablation. The tiered penalty is replaced by a single flat penalty of $-0.20$ applied to every move regardless of the load carried, while every other element of the environment, the network, and the training procedure is held fixed, and a new policy is trained for one hundred million steps under this flat scheme. By isolating the load-conditioned structure as the single manipulated variable, the ablation determines whether that structure is the cause of the integrated behavior or merely incidental to it.
+
+
+
+\subsection{A Note on Comparability}
+\label{sec:ablation-comparability}
+
+Before presenting the comparison, an important methodological point must be made explicit. The episodic return is not comparable between the two penalty schemes, because the return is computed under two different reward functions: a move that costs $-0.40$ while empty under the tiered scheme costs only $-0.20$ under the flat scheme, so the flat policy will in general accumulate a different return for identical behavior. Comparing the two policies by their returns would therefore be meaningless. The comparison must instead be made on the behavioral metrics, which are defined independently of the reward and measure what the vehicle actually does. The analysis that follows accordingly sets the returns aside and compares the two policies on their detour factors, empty-driving ratios, waiting times, and delivery rates.
+
+
+
+\subsection{Behavioral Comparison}
+\label{sec:ablation-comparison}
+
+Table~\ref{tab:ablation} and Figure~\ref{fig:ablation} compare the policy trained with the tiered penalty against the policy trained with the flat penalty, both in the mixed scenario and under otherwise identical conditions.
+
+\begin{table}[ht]
+  \centering
+  \caption{Behavioral comparison of the tiered and flat penalty schemes in the mixed scenario. Episodic return is omitted because it is not comparable across the two reward functions.}
+  \label{tab:ablation}
+  \begin{tabular}{lcc}
+    \toprule
+    \textbf{Behavioral metric} & \textbf{Tiered} & \textbf{Flat} \\
+    \midrule
+    Parcel detour            & $279\%$  & $190\%$  \\
+    Empty-driving ratio      & $29.1\%$ & $35.7\%$ \\
+    Passenger waiting time   & $12.6$   & $16.3$   \\
+    Passenger detour         & $58\%$   & $51\%$   \\
+    Passenger delivery rate  & $86.7\%$ & $87.8\%$ \\
+    Parcel delivery rate     & $70.6\%$ & $72.3\%$ \\
+    Combined delivery rate   & $78.7\%$ & $80.0\%$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.85\linewidth]{_images/fig_ablation_tiered_flat.png}
+  \caption{Behavioral metrics under the tiered (load-conditioned) and flat penalty schemes, both trained for 100M steps on the mixed scenario.}
+  \label{fig:ablation}
+\end{figure}
+
+The behavioral differences are clear and they all point in the same direction. The parcel detour falls from $279\%$ under the tiered penalty to $190\%$ under the flat one, a substantial reduction in the very quantity that Section~\ref{sec:results-mechanism} identified as the signature of co-transport. The empty-driving ratio rises from $29.1\%$ to $35.7\%$, indicating that the flat policy leaves the vehicle without cargo for a larger share of its time. The passenger waiting time increases from $12.6$ to $16.3$ time units, showing that the flat policy is slower to collect passengers. In short, when the gradient between load states is removed, the policy bundles parcels less, drives empty more, and attends to passengers less promptly.
+
+
+
+\subsection{What the Ablation Establishes}
+\label{sec:ablation-conclusion}
+
+The most important feature of Table~\ref{tab:ablation} is the contrast between the behavioral metrics and the delivery rates. While the detour, empty-driving, and waiting metrics change markedly between the two schemes, the delivery rates barely move: passengers are delivered at $86.7\%$ against $87.8\%$, parcels at $70.6\%$ against $72.3\%$, and the combined rate at $78.7\%$ against $80.0\%$. The two policies therefore deliver essentially the same volume of demand; what differs is the manner in which they do so. This dissociation is precisely the point. The tiered penalty does not determine what the agent accomplishes, since any sensible penalty suffices to learn the basic task, but it does determine how the agent accomplishes it, shaping the routing into the integrated, low-empty-running pattern that constitutes co-transport.
+
+This is the causal evidence the first research question requires. The load-conditioned structure of the reward is not incidental to the co-transport behavior but its cause: removing the structure, while leaving a penalty of the same nominal magnitude in place, removes the behavior, even though the agent continues to deliver demand at the same rate. The flat policy still learns to serve passengers and parcels, because the large delivery rewards make delivery worthwhile under any penalty scheme, but it does so as a sequence of largely independent errands rather than as an integrated operation, with more empty running and less bundling. The integration that gives co-modal operation its system-level advantage is therefore attributable specifically to the gradient between the load states, confirming the design hypothesis on which this work is built.
+
+It is instructive, finally, to read this ablation alongside the deterministic reward sweep of Section~\ref{sec:results-reward-sweep}. The sweep showed that the relative sizes of the penalties select among distinct behavioral regimes; the ablation shows that the existence of a gradient at all is what separates integrated co-transport from a flat, errand-by-errand policy. The two studies are complementary halves of a single argument about reward design: the gradient must exist for integration to emerge, and it must be balanced for that integration to be of the desired, non-degenerate kind. Together they establish that the behavior of a co-modal agent is governed, in a precise and demonstrable way, by the structure of the reward it is given.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+\section{Human-Centric Service Constraints}
+\label{sec:results-patience}
+
+The experiments reported so far assume that demand is endlessly patient meaning that a passenger waits indefinitely to be collected, and a parcel may be carried for any length of time before delivery. Real transport demand is not so forgiving, and Section~\ref{sec:reward-human} introduced two time-based constraints to capture this, namely passenger patience and a parcel carry deadline. This section reports the experiments conducted with these constraints. It is, by design, also an account of a difficult and instructive design process, because introducing time pressure exposed a sequence of reward-design pitfalls that had to be diagnosed and addressed in turn. Reporting that process in full, including the configurations that failed, is more faithful to the work actually carried out than presenting only the final design would be, and each failure reinforces the central thesis that the structure of the reward and the constraints governs the behavior that is learned.
+
+Figure~\ref{fig:patience-journey} summarizes the parcel delivery rate and detour factor across all patience design iterations. The following subsections describe each step in turn.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.95\linewidth]{_images/fig_patience_journey.pdf}
+  \caption{Parcel delivery rate (bars, left axis) and parcel detour factor (line, right axis) across the patience design iterations. The baseline (patience off) is shown for reference.}
+  \label{fig:patience-journey}
+\end{figure}
+
+
+
+\subsection{First Attempt: The Carry Deadline and the Abandonment of Parcels}
+\label{sec:patience-first}
+
+The first design applied a patience window to waiting passengers, who canceled if not collected within thirty time units, and a carry deadline to parcels, which expired if not delivered within forty time units of collection, with penalties of $-10$ and $-8$ respectively. Trained under this scheme for fifty million steps, the agent reacted in an unexpected and revealing way because rather than learning to deliver parcels promptly to beat the deadline, it largely stopped collecting parcels at all. The parcel delivery rate collapsed to $31.9\%$, while passengers continued to be served at $81.4\%$, and the empty-driving ratio rose sharply to $64.0\%$ as the vehicle spent much of its time carrying nothing. Of the parcels that were collected, $28.1\%$ expired before delivery.
+
+The reason, on reflection, is a perverse incentive. Collecting a parcel started a countdown that, if not met, incurred a penalty, whereas leaving the parcel at its locker carried no such risk. Faced with a tight deadline and the difficulty of guaranteeing timely delivery amid competing passenger demand, the agent learned that the safest way to avoid the expiry penalty was never to expose itself to it, that is, never to pick the parcel up. Relaxing the deadline from forty to sixty time units changed little as the parcel delivery rate remained essentially flat at $29.9\%$, the empty-driving ratio stayed close to $59.4\%$, and the agent continued to treat parcels as a liability to be avoided rather than an opportunity to be served.
+
+
+
+\subsection{Diagnosis and Redesign: Locker Patience and Slot Recycling}
+\label{sec:patience-redesign}
+
+A closer inspection of the demand statistics revealed a second, compounding problem. Because parcels in this design never expired while waiting at their locker, a parcel that the agent declined to collect remained in its slot indefinitely, blocking that slot from generating new demand. The effective rate at which parcels appeared therefore fell, and the environment quietly drifted away from the intended demand profile. The constraint had been placed on the wrong part of the parcel's life cycle as it penalized carrying a parcel too long but did nothing about a parcel that was never collected.
+
+The design was accordingly revised. A patience window was added to parcels at the locker, mirroring passenger patience, so that an uncollected parcel expires after fifty time units and releases its slot. The carry deadline was relaxed to two hundred time units, large enough that it ceased to be the binding constraint and the expiry penalty was first reduced to $-2$. This restored the flow of parcel demand, since slots no longer remained blocked, but it introduced yet another behavior: with the expiry penalty so small, the agent found it cheaper to let parcels expire than to make the effort to deliver them. The parcel delivery rate remained low at $22.2\%$, while fully $56.3\%$ of the parcels that appeared expired at their locker, unattended. The penalty was therefore raised to $-5$, a level at which letting a parcel expire became genuinely costly relative to the effort of delivering it.
+
+
+
+\subsection{The Hoarding-as-Discount Exploit}
+\label{sec:patience-hoarding}
+
+With the expiry penalty at $-5$, the locker patience at fifty time units, and the carry deadline at two hundred, and trained for one hundred million steps, the agent at last delivered parcels well, reaching a parcel delivery rate of $67.6\%$ with an expiry rate of only $10.2\%$ and a strong return. Inspection of the resulting behavior, however, revealed a subtler exploit that the aggregate delivery rate had concealed. The parcel detour factor had risen to $601\%$, well into the territory of the parcel-hoarding regime identified in the deterministic sweep of Section~\ref{sec:results-reward-sweep}. The agent was collecting a parcel early and then retaining it for a large part of the shift, delivering it only eventually and only just within the generous carry window, because under the load-conditioned penalty a vehicle carrying a parcel pays a smaller per-step cost than an empty one. The parcel was being used less as a delivery to be completed than as a permanent discount on the cost of movement.
+
+To remove the incentive behind this behavior, an additional action was introduced that allowed the vehicle to remain stationary at a small fixed cost of $-0.05$, on the reasoning that an agent able to wait cheaply would no longer need to hoard a parcel merely to reduce its movement penalty. The intervention did not have the intended effect, and in fact made matters worse. Equipped with the option to wait, and still facing the difficulty of serving both demands under time pressure, the agent converged to a qualitatively different but equally undesirable strategy: it specialized in passengers, served them at $85.4\%$, and used the new waiting action to idle through the periods when no passenger was available, allowing parcels to expire at a rate of $69.8\%$ while their delivery rate collapsed to $13.0\%$. Replacing the tiered penalty with a flat one under the same stay-enabled configuration produced essentially the same degenerate outcome, with a parcel delivery rate of $12.1\%$ and an expiry rate of $71.2\%$. The waiting action was therefore judged to enlarge the space of degenerate strategies without resolving the underlying tension, and although it was retained in the subsequent patience experiments for continuity, it was excluded from the main unconstrained results of the preceding sections, where it had been shown to be purely harmful.
+
+
+
+\subsection{Final Design and Outcome}
+\label{sec:patience-final}
+
+The design that was ultimately adopted abandoned the locker patience and the very long carry window in favor of a more direct pairing: passenger patience at thirty time units and a parcel carry deadline of eighty time units, with an expiry penalty of $-5$. The carry deadline of eighty units was calibrated to be generous relative to the time required to cross the grid, yet tight enough to discourage the indefinite retention seen in the hoarding regime. Trained for one hundred million steps, this configuration served passengers at $88.0\%$ and delivered $28.1\%$ of parcels, with a passenger cancellation rate of $4.0\%$ and a parcel expiry rate of $21.2\%$. These figures represent a genuine compromise: the agent no longer refuses parcels outright, as in the first attempt, nor hoards them indefinitely, as in the long-window design, but it also does not approach the $70.6\%$ parcel delivery rate of the unconstrained mixed policy. The parcel detour, at $1329\%$, remains high, indicating that the residual parcel deliveries are still accomplished through long, passenger-driven routes rather than direct ones.
+
+A short sensitivity check was conducted to test whether the imperfect parcel performance was an artifact of overly tight passenger patience. Relaxing the passenger patience from thirty to fifty time units, with all else held fixed, reduced passenger cancellations almost to zero, from $4.0\%$ to $0.9\%$, and raised passenger service to $91.6\%$, confirming that the patience window controls cancellations as intended. Crucially, however, the parcel delivery rate barely moved, rising only from $28.1\%$ to $30.7\%$, and the parcel detour remained essentially unchanged. The limited parcel performance is therefore not a consequence of passenger time pressure but a structural feature of how a single agent resolves the competition between the two demand streams under deadlines, which lends weight to the interpretation offered below.
+
+
+
+\subsection{Discussion}
+\label{sec:patience-discussion}
+
+A notable feature of the constrained setting is that the greedy heuristic remained strongly competitive with, and in several configurations superior to,
+the learned policy. This is consistent with the interpretation advanced in Section~\ref{sec:viability-interpretation}: the heuristic's simple rule of always
+serving the nearest appropriate task is a robust strategy that degrades gracefully under time pressure, whereas the learned policy must discover how to
+balance urgency against efficiency from the reward alone, and is correspondingly more prone to settling into one of the degenerate strategies described above.
+
+The patience experiments are best read not as a clean success but as an honest exploration of the limits of the approach, and they yield three lessons. First,
+they reinforce the thesis of this dissertation from the opposite direction: where the reward sweep and the flat-penalty ablation showed how reward structure can be
+used deliberately to produce desirable behavior, the patience experiments show how easily a well-intentioned constraint can produce undesirable behavior, from
+refusing to collect parcels, to letting them expire, to hoarding them, to idling away the time. In every case the agent did exactly what its reward and
+constraints made most profitable, and in every case that differed from what was intended and the gap between the two is the recurring subject of this work.
+
+Second, they locate a concrete boundary of the method as applied here. Under tight, competing time constraints, a single agent trained with a standard
+policy-gradient algorithm and a compact network tends to resolve the tension by specializing, typically in the more valuable passenger demand, rather than by
+mastering the joint scheduling of both streams. The sensitivity check confirmed that this is structural rather than an artifact of the passenger patience
+setting. Overcoming it would plausibly require richer machinery than was used here, such as a more expressive policy architecture, a curriculum that introduces
+the constraints gradually, or an explicitly multi-objective formulation which are identified as future work in Chapter~\ref{chap:conclusions}. Third, and more
+practically, the experiments justify the decision to treat the unconstrained setting as the primary object of study in the earlier sections as it is the setting
+in which the co-transport behavior can be elicited and analyzed cleanly, without the confound of an agent retreating into specialization under pressure. The
+constrained setting remains a valuable probe of realism and of the method's limits, and it is reported here in that regard.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+\section{Discussion}
+\label{sec:results-discussion}
+
+This final section draws the experimental findings together, revisits the research questions in the light of the evidence, and sets out the limitations
+that qualify the conclusions. Its purpose is to consolidate into a single argument the results that the preceding sections established individually.
+
+\subsection{Synthesis of Findings}
+\label{sec:discussion-synthesis}
+
+Taken together, the experiments tell a coherent story about reward design, behavior, and system-level value in co-modal transport. The deterministic reward
+sweep of Section~\ref{sec:results-reward-sweep} established the founding premise, that numerical return and operational behavior are decoupled. Configurations
+that maximized return did so by adopting degenerate shielding or hoarding strategies, while the configuration that behaved correctly earned the lowest
+return. This demonstrated that behavioral metrics are indispensable and that the relative sizes of the load-conditioned penalties select among qualitatively
+distinct regimes.
+
+In the stochastic, congested setting, a reward placed in the balanced region of that design space produced a policy that is both competent and
+efficient. Section~\ref{sec:results-viability} showed that the policy serves demand at a high rate and outperforms a strong greedy heuristic where demand is
+sparse, while matching it where demand is dense, a nuanced result that locates the value of learning in anticipation rather than in uniform superiority.
+Section~\ref{sec:results-fleet} then showed that the co-modal formulation delivers a genuine system-level benefit, which is that a single mixed vehicle does more useful work, runs
+empty far less, emits less per delivery, and is more profitable than the average vehicle in a dedicated two-vehicle fleet, serving the same demand with half the
+resources. Section~\ref{sec:results-mechanism} confirmed that this efficiency arises from genuine co-transport, evidenced by the near-doubling of the parcel
+detour in the mixed scenario relative to the dedicated one, and by the asymmetry that keeps passengers direct while parcels absorb the indirection.
+Section~\ref{sec:results-ablation} then turned this correlational evidence into a causal claim: removing the load-conditioned structure of the reward removed the
+co-transport behavior while leaving delivery rates unchanged, proving that the gradient between load states governs how the agent operates rather than merely
+whether it succeeds. Finally, Section~\ref{sec:results-patience} probed the limits of the approach under realistic time pressure, where a sequence of design pitfalls
+illustrated, from the opposite direction, the same lesson that runs throughout: the agent invariably optimizes what the reward and constraints actually specify,
+which is easy to misjudge.
+
+
+
+\subsection{Revisiting the Research Questions}
+\label{sec:discussion-rqs}
+
+The first research question asked how the structure of the reward governs the behavior a single agent learns, and whether a load-conditioned reward produces efficient co-transport. The reward sweep, the mechanism analysis, and the flat-penalty ablation answer this question directly and affirmatively. The gradient between load states is the cause of integrated co-transport, the relative sizes of the penalties select among regimes, and reward maximization alone is an unreliable guide to good behavior. The second question asked whether a single learned policy can serve combined demand competitively with non-learning baselines. Section~\ref{sec:results-viability} answers that it can, decisively beating a random policy everywhere and a strong heuristic where demand is sparse, while matching that heuristic in the dense mixed setting. The third question asked whether co-modal operation yields system-level benefits over dedicated fleets. Section~\ref{sec:results-fleet} answers that it does, in throughput per vehicle, empty running, emissions per delivery, and profitability. The fourth question asked how time-based service constraints affect the learned policy. Section~\ref{sec:results-patience} answers that they inject genuine realism and trade-offs but also make the task markedly harder, tending to drive a single standard agent towards specialization, which marks a boundary of the method as applied here.
+
+
+
+\subsection{Limitations}
+\label{sec:discussion-limitations}
+
+Several limitations qualify these findings and should be borne in mind when interpreting them. The first concerns the scale and abstraction of the environment. The experiments were conducted on a $10 \times 10$ grid with a single vehicle, two passenger slots, and two parcel slots. While this setting is rich enough to exhibit the behaviors of interest, it is a stylized abstraction of a city, and the larger $20 \times 20$ grid that was explored proved to train slowly and converge unreliably within a practical budget, as noted in Section~\ref{sec:env-grid}. The behavior of the approach at the scale of a real road network, with many vehicles and realistic demand patterns, therefore remains open.
+
+A second limitation concerns the economic and environmental model. The fares, operating cost, and emissions proxy of Section~\ref{sec:metrics-economic} are deliberately simple and were calibrated so that dedicated operation sits near break-even. The direction of the profit and emissions results is robust to this choice, but their precise magnitudes, and especially the large profit multiple reported in Section~\ref{sec:results-fleet}, are illustrative rather than predictive. A third limitation concerns statistical scope as each reported policy is the product of a single training run evaluated over many episodes, so the confidence intervals capture the variability of evaluation but not the variability between independently trained models, which the deterministic sweep suggested can be appreciable. A fourth limitation is the one surfaced by the patience experiments, namely that a single agent with a compact policy network and a standard policy-gradient algorithm struggles to master the joint scheduling of two demand streams under tight competing deadlines and tends to specialize instead. Finally, the formulation is single-agent throughout because it models one vehicle in isolation rather than a fleet of interacting vehicles, and the coordination problems that arise when many co-modal vehicles share a city are outside its scope. These limitations are not weaknesses of the central argument, which concerns the relationship between reward structure and behavior and is well supported, but they delimit the conditions under which that argument has been demonstrated, and they motivate several of the directions for future work set out in Chapter~\ref{chap:conclusions}.
