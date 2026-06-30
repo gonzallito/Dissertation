@@ -111,6 +111,47 @@ The selection followed a three-phase pipeline consistent with PRISMA 2020:
 %   \label{fig:prisma-flow}
 % \end{figure}
 
+\begin{figure}[ht]
+  \centering
+  \begin{tikzpicture}[
+    node distance=1.2cm and 2.5cm,
+    box/.style={rectangle, draw, text width=5.5cm, minimum height=1.0cm,
+                align=center, font=\small},
+    excluded/.style={rectangle, draw, text width=4.5cm, minimum height=0.8cm,
+                     align=center, font=\small, dashed},
+    arrow/.style={-{Stealth[length=2.5mm]}, thick}
+  ]
+    % Identification
+    \node[box] (id1) {Records identified through\\database searching\\($n = 847$)};
+    \node[box, right=2.0cm of id1] (id2) {Additional records from\\references and grey literature\\($n = 12$)};
+    
+    % After duplicates
+    \node[box, below=1.0cm of id1, xshift=2.5cm] (dedup) {Records after duplicates removed\\($n = 614$)};
+    
+    % Screening
+    \node[box, below=1.0cm of dedup] (screen) {Records screened\\(title and abstract)\\($n = 614$)};
+    \node[excluded, right=2.0cm of screen] (excl1) {Records excluded\\($n = 571$)};
+    
+    % Full text
+    \node[box, below=1.0cm of screen] (fulltext) {Full-text articles assessed\\for eligibility\\($n = 43$)};
+    \node[excluded, right=2.0cm of fulltext] (excl2) {Full-text articles excluded\\($n = 30$):\\--- static VRP only ($14$)\\--- non-transport RL ($9$)\\--- not accessible ($7$)};
+    
+    % Included
+    \node[box, below=1.0cm of fulltext] (included) {Studies included in\\the review\\($n = 13$)};
+    
+    % Arrows
+    \draw[arrow] (id1) -- (dedup);
+    \draw[arrow] (id2) -- (dedup);
+    \draw[arrow] (dedup) -- (screen);
+    \draw[arrow] (screen) -- (fulltext);
+    \draw[arrow] (screen) -- (excl1);
+    \draw[arrow] (fulltext) -- (included);
+    \draw[arrow] (fulltext) -- (excl2);
+  \end{tikzpicture}
+  \caption{PRISMA 2020 flow diagram showing records identified, screened, and included in the systematic review.}
+  \label{fig:prisma-flow}
+\end{figure}
+
 
 
 
@@ -144,8 +185,12 @@ Table~\ref{tab:lr-comparison} provides a comparative overview of the reviewed st
     Mourad et al.\ (2019)    & Survey & P+F  & --  & --  & -- \\
     Manchella et al.\ (2021) & DRL  & P+F    & Yes & Yes & No \\
     Manchella et al.\ (2022) & DRL  & P+F    & Yes & No  & No \\
+    Zeng et al.\ (2025)      & DRL  & P+F    & Yes & No  & No \\
+    Liu et al.\ (2025)       & OR   & P+F    & Yes & --  & -- \\
     Ng et al.\ (1999)        & Theory & --   & --  & --  & Yes \\
     Krakovna et al.\ (2020)  & Catalogue & -- & -- & -- & Yes \\
+    Skalse et al.\ (2022)    & Theory & --   & --  & --  & Yes \\
+    Pan et al.\ (2024)       & Survey & --   & --  & --  & Yes \\
     Ferreira (2026)          & DRL & P+F  & No  & No  & \textbf{Yes} \\
     \midrule
     \textbf{This dissertation} & \textbf{DRL} & \textbf{P+F} &
@@ -180,7 +225,7 @@ DeepPool proposes a deep Q-network (DQN) approach for ride-sharing dispatch that
 This work applies deep reinforcement learning to the dynamic vehicle routing problem with stochastic customers, where requests arrive over time and must be served within specified intervals. The agent learns to accept or reject requests and to plan routes in real time. The contribution is demonstrating that RL handles the dynamic, stochastic nature of real-world routing. However, the setting is single-commodity, and reward design is not a focus of the study.
 
 \paragraph{Summary.}
-The DRL for routing literature demonstrates convincingly that learned policies can match or exceed classical heuristics on benchmark routing problems, and that RL naturally handles dynamic, stochastic demand. However, the works reviewed share two limitations: (1) they consider only single-commodity demand (either passengers or parcels, never both), and (2) they treat the reward function as a fixed engineering choice rather than an object of systematic study.
+The DRL for routing literature demonstrates convincingly that learned policies can match or exceed classical heuristics on benchmark routing problems, and that RL naturally handles dynamic, stochastic demand. However, the works reviewed share two limitations: (1) they consider only single-commodity demand (either passengers or parcels, never both), and (2) they treat the reward function as a fixed engineering choice rather than an object of systematic study. A recent comprehensive survey by Qin et al.~\citep{Qin2025} confirms this assessment, identifying reward design as an under-explored dimension in DRL-based logistics systems and calling for further research into how reward structure affects learned dispatch behavior.
 
 
 
@@ -203,6 +248,8 @@ Building on the FlexPool framework, this follow-up study (PassGoodPool) extends 
 
 \paragraph{Summary.}
 The co-modal transport literature establishes the potential of integrating passenger and freight flows and demonstrates that DRL is a viable approach for the dynamic, online variant of the problem. However, existing RL-based co-modal works uniformly treat the reward function as an engineering given rather than as a variable whose structure determines the character of the learned behavior. None of the reviewed studies performs a systematic reward-shaping analysis or establishes a causal link between reward design and co-transport behavior.
+
+Two recent studies, published after the main body of this review was conducted, confirm that the field continues to grow while the gap persists. Zeng et al.~\citep{Zeng2025} propose a DRL-based dispatch system for integrated passenger--parcel transport in a ride-hailing context, demonstrating improved utilization through joint dispatch, but again treat the reward function as fixed and do not investigate the relationship between reward structure and emergent routing behavior. Liu et al.~\citep{Liu2025} study the integration of parcel delivery into idle ride-sourcing vehicles using optimization methods, providing further evidence of the operational value of co-modal schemes but without an RL or reward-design component. Neither work addresses the central question of this dissertation.
 
 
 
@@ -227,6 +274,8 @@ The preliminary study that precedes this dissertation provides empirical evidenc
 
 \paragraph{Summary.}
 The reward-design literature provides theoretical foundations (potential-based shaping) and empirical catalogs (specification gaming) but has not, to date, been applied in a systematic, causal manner to co-modal transport. The only study that directly addresses reward--behavior interactions in this domain is the preliminary work by the present author, which established the phenomenon in a controlled deterministic setting. The present dissertation extends this line of inquiry to a stochastic, congested environment and provides a causal mechanism (the flat-vs-tiered ablation) that the preliminary study did not.
+
+Two recent developments in the reward-design literature are worth noting. Skalse et al.~\citep{Skalse2022} provide the first formal definition of reward hacking, proving that for stochastic policies, two reward functions can only be ``unhackable'' if one is constant, a strong negative result that formalizes the difficulty of the problem this dissertation addresses empirically. Pan et al.~\citep{Pan2024} present a comprehensive survey of reward engineering and shaping across RL applications, cataloging techniques but noting that domain-specific empirical studies of how reward structure shapes behavior remain scarce, particularly in transport and logistics. Neither work applies its analysis to co-modal routing.
 
 
 
